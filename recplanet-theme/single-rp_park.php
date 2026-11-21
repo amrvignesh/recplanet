@@ -102,6 +102,7 @@ $city_term  = $place && 'city' === get_term_meta( $place->term_id, 'rp_level', t
         <?php foreach ( $near as $r ) : ?><a class="row" href="<?php echo esc_url( get_permalink( (int) $r->post_id ) ); ?>"><span><?php echo esc_html( $r->title ); ?></span><b class="num"><?php echo null === $r->acres ? '' : esc_html( RP\format_acres( (float) $r->acres ) ); ?></b></a><?php endforeach; ?>
       </div>
       <?php endif; ?>
+      <?php if ( $in_city || $near ) { echo rp_ad_slot( 'sidebar_2' ); } ?>
     </div>
   </section>
   <?php echo rp_ad_slot( 'park_page_bottom', 'wide' ); ?>

@@ -54,7 +54,6 @@
     <div class="vd-text"></div>
     <div class="vd-actions"><a class="btn btn-ghost" href="<?php echo esc_url( RP\Settings::facebook_url() ); ?>" target="_blank" rel="noopener">Follow us on Facebook</a><button type="button" class="btn btn-orange vd-close">Keep voting</button></div>
   </div>
-  <?php $rp_ad = rp_ad_slot( 'vote_dialog' ); if ( $rp_ad ) : ?><div class="vd-ad"><?php echo $rp_ad; ?></div><?php endif; ?>
 </dialog>
 <?php endif; ?>
 <?php wp_footer(); ?>

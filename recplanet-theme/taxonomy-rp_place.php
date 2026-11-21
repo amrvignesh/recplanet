@@ -80,12 +80,14 @@ $lead    = sprintf( '%s %s across %s acres%s. %s',
       }
       echo rp_acre_ribbon( $rows_r, true );
       ?>
+      <?php echo rp_ad_slot( 'sidebar' ); ?>
       <?php if ( $children ) : ?>
       <div class="box"><h4><?php echo esc_html( 'state' === $level ? 'Cities and counties' : ( 'country' === $level ? 'States and provinces' : 'Within' ) ); ?></h4>
         <?php foreach ( array_slice( $children, 0, 15 ) as $c ) : ?><a class="row" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><span><?php echo esc_html( $c->name ); ?></span><b class="num"><?php echo esc_html( number_format( $c->count ) ); ?></b></a><?php endforeach; ?>
         <?php if ( count( $children ) > 15 ) : ?><details class="morelist"><summary>All <?php echo count( $children ); ?></summary><?php foreach ( array_slice( $children, 15 ) as $c ) : ?><a class="row" href="<?php echo esc_url( get_term_link( $c ) ); ?>"><span><?php echo esc_html( $c->name ); ?></span><b class="num"><?php echo esc_html( number_format( $c->count ) ); ?></b></a><?php endforeach; ?></details><?php endif; ?>
       </div>
       <?php endif; ?>
+      <?php if ( $children ) { echo rp_ad_slot( 'sidebar_2' ); } ?>
     </div>
   </section>
 </div>

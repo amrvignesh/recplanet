@@ -26,8 +26,16 @@ class Settings {
 
 	const DEFAULT_VOTE_MESSAGE = '<p>You are voter #{n}.</p><p>Keep voting on other photos to be a winner! The winning voter sees a code on this screen the moment they vote, so there is no screenshot to take.</p>';
 	const DEFAULT_FACEBOOK     = 'https://www.facebook.com/pages/RecPlanet/127298557845';
-	/** Ad slots the templates know. Code for each is pasted under Settings › Ads; an empty slot prints nothing. */
-	const AD_SLOTS = [ 'vote_dialog' => 'Beside the message after a vote', 'sidebar' => 'Park page, side column', 'park_page_bottom' => 'Park page, foot' ];
+	/**
+	 * Ad slots the templates know. Code for each is pasted under Settings › Ads; an empty slot prints nothing.
+	 * Only calm places in the page: side-column slots sit between content boxes, never two together and never beside
+	 * the photo rating stars. There is no slot in the vote window: AdSense does not allow ads in pop-ups.
+	 */
+	const AD_SLOTS = [
+		'sidebar'          => 'Side column, first (park, city, state, activity and steward pages)',
+		'sidebar_2'        => 'Side column, second (lower down, only where a content box separates it from the first)',
+		'park_page_bottom' => 'Park page, foot',
+	];
 
 	public static function init(): void {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 11 );     // after the RecPlanet menu exists

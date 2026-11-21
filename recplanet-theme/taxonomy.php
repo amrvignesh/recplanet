@@ -81,7 +81,9 @@ echo rp_crumbs( $crumbs );
         <?php foreach ( get_terms( [ 'taxonomy' => 'rp_activity', 'hide_empty' => true, 'orderby' => 'count', 'order' => 'DESC', 'number' => 10, 'exclude' => [ $t->term_id ] ] ) as $o ) : ?><a class="row" href="<?php echo esc_url( get_term_link( $o ) ); ?>"><span><?php echo esc_html( $o->name ); ?></span><b class="num"><?php echo esc_html( number_format( $o->count ) ); ?></b></a><?php endforeach; ?>
       </div>
       <?php endif; ?>
+      <?php if ( 'rp_activity' === $tax ) { echo rp_ad_slot( 'sidebar' ); } ?>
       <div class="box dashed"><b>Why this page exists</b><p>People don't search for a directory. They search for <?php echo esc_html( strtolower( $title ) ); ?> near them. Every activity, facility and steward gets a page like this, crossed with every place.</p></div>
+      <?php echo rp_ad_slot( 'rp_activity' === $tax ? 'sidebar_2' : 'sidebar' ); ?>
     </div>
   </section>
 </div>
