@@ -24,7 +24,7 @@ class Settings {
 
 	const CAP = 'edit_rp_parks';     // editors run the site day to day, so the settings are theirs too
 
-	const DEFAULT_VOTE_MESSAGE = '<p>You are voter #{n}.</p><p>Keep voting on other photos to be a winner! The winning voter sees a code on this screen the moment they vote, so there is no screenshot to take. Please note that AdBlock users will not receive prizes.</p>';
+	const DEFAULT_VOTE_MESSAGE = '<p>You are voter #{n}.</p><p>Keep voting on other photos to be a winner! The winning voter sees a code on this screen the moment they vote, so there is no screenshot to take.</p>';
 	const DEFAULT_FACEBOOK     = 'https://www.facebook.com/pages/RecPlanet/127298557845';
 	/** Ad slots the templates know. Code for each is pasted under Settings › Ads; an empty slot prints nothing. */
 	const AD_SLOTS = [ 'vote_dialog' => 'Beside the message after a vote', 'sidebar' => 'Park page, side column', 'park_page_bottom' => 'Park page, foot' ];

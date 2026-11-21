@@ -35,7 +35,12 @@
     </div>
     <div class="legal">
       <div class="say"><span class="wide">Coast to coast in thirteen landmarks. Yours is in here somewhere.</span><span class="narrow">Swipe coast to coast →</span></div>
-      <div class="links"><span>© Taylor Marshall, 2008–<?php echo esc_html( gmdate( 'Y' ) ); ?></span><a href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">Contest rules</a><a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">Contact</a><a href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">Sitemap</a></div>
+      <div class="links"><span>© Taylor Marshall, 2008–<?php echo esc_html( gmdate( 'Y' ) ); ?></span><a href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">Contest rules</a><?php
+        // Privacy and terms show once their pages are published: core's privacy URL is empty until then.
+        $rp_privacy = get_privacy_policy_url();
+        $rp_terms   = get_page_by_path( 'terms-and-conditions' );
+        if ( $rp_privacy ) : ?><a href="<?php echo esc_url( $rp_privacy ); ?>">Privacy</a><?php endif;
+        if ( $rp_terms && 'publish' === $rp_terms->post_status ) : ?><a href="<?php echo esc_url( get_permalink( $rp_terms ) ); ?>">Terms</a><?php endif; ?><a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">Contact</a><a href="<?php echo esc_url( home_url( '/wp-sitemap.xml' ) ); ?>">Sitemap</a></div>
     </div>
   </div>
   <?php get_template_part( 'template-parts/footer-panorama' ); ?>
