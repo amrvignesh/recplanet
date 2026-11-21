@@ -32,6 +32,7 @@ class Settings {
 	public static function init(): void {
 		add_action( 'admin_menu', [ __CLASS__, 'menu' ], 11 );     // after the RecPlanet menu exists
 		add_action( 'admin_init', [ __CLASS__, 'register' ] );
+		add_action( 'parse_request', [ __CLASS__, 'ads_txt' ], 0 );
 		add_filter( 'option_page_capability_' . self::GROUP, fn() => self::CAP );
 	}
 
@@ -65,6 +66,8 @@ class Settings {
 			// Raw ad code is script and markup: only a user with unfiltered_html may change it; anyone else's save keeps the stored value.
 			register_setting( self::GROUP, $opt, [ 'type' => 'string', 'sanitize_callback' => fn( $v ) => current_user_can( 'unfiltered_html' ) ? trim( (string) $v ) : (string) get_option( $opt, '' ), 'default' => '' ] );
 		}
+		// ads.txt sits with the ad code, so the same administrators keep it.
+		register_setting( self::GROUP, 'rp_ads_txt', [ 'type' => 'string', 'sanitize_callback' => fn( $v ) => current_user_can( 'unfiltered_html' ) ? trim( sanitize_textarea_field( (string) $v ) ) : (string) get_option( 'rp_ads_txt', '' ), 'default' => '' ] );
 
 		add_settings_section( 'rp_maps', 'Google Maps Platform', fn() => print '<p>The key is stored here and injected into pages at render time. Restrict it to your domain in the Google Cloud console. Enable Maps JavaScript, Static Maps, Street View, Places, Routes, Distance Matrix, Geocoding and Elevation.</p>', 'recplanet' );
 		add_settings_field( 'rp_google_maps_key', 'API key', fn() => self::text( 'rp_google_maps_key', 'password' ), 'recplanet', 'rp_maps' );
@@ -100,7 +103,10 @@ class Settings {
 		add_settings_field( 'rp_turnstile_secret', 'Turnstile secret key', fn() => self::text( 'rp_turnstile_secret', 'password' ), 'recplanet', 'rp_contact' );
 
 		if ( current_user_can( 'unfiltered_html' ) ) {
-			add_settings_section( 'rp_ads', 'Ads', fn() => print '<p>Paste what Google AdSense gives you: the loader script once, then one ad unit (the <code>&lt;ins&gt;</code> block, without a second loader) per slot. An empty slot prints nothing, so the site runs without ads until the account is approved. Administrators only.</p>', 'recplanet' );
+			add_settings_section( 'rp_ads', 'Ads', fn() => print '<p>Paste what Google AdSense gives you: the loader script once, then one ad unit (the <code>&lt;ins&gt;</code> block, without a second loader) per slot. An empty slot prints nothing, so the site runs without ads until the account is approved. Administrators only.</p>'
+				. ( self::site_kit_places_adsense() ? '<p><strong>Site Kit by Google is placing the AdSense code</strong>, so the loader below is not printed; the slots still show their ad units.</p>' : '' )
+				, 'recplanet' );
+			add_settings_field( 'rp_ads_txt', 'ads.txt', fn() => print '<textarea name="rp_ads_txt" rows="3" class="large-text code" placeholder="google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0">' . esc_textarea( get_option( 'rp_ads_txt', '' ) ) . '</textarea><p class="description">Served at <a href="' . esc_url( home_url( '/ads.txt' ) ) . '" target="_blank" rel="noopener">/ads.txt</a>, one line per ad network. Empty means one line for the AdSense publisher found in Site Kit or in the code below.</p>', 'recplanet', 'rp_ads' );
 			add_settings_field( 'rp_ads_loader', 'Loader script', fn() => print '<textarea name="rp_ads_loader" rows="3" class="large-text code">' . esc_textarea( get_option( 'rp_ads_loader', '' ) ) . '</textarea>', 'recplanet', 'rp_ads' );
 			foreach ( self::AD_SLOTS as $slot => $label ) {
 				add_settings_field( "rp_ad_$slot", $label, fn() => print '<textarea name="rp_ad_' . esc_attr( $slot ) . '" rows="4" class="large-text code">' . esc_textarea( get_option( "rp_ad_$slot", '' ) ) . '</textarea>', 'recplanet', 'rp_ads' );
@@ -151,10 +157,59 @@ class Settings {
 		return isset( self::AD_SLOTS[ $slot ] ) ? trim( (string) get_option( "rp_ad_$slot", '' ) ) : '';
 	}
 
+	/**
+	 * True when Site Kit by Google places the AdSense code itself (its AdSense module is connected with "Let Site Kit
+	 * place AdSense code" on). The theme's own loader then stays out: a second copy of adsbygoogle.js on the page
+	 * makes AdSense report the code twice and can stop Auto ads.
+	 */
+	public static function site_kit_places_adsense(): bool {
+		$s = get_option( 'googlesitekit_adsense_settings' );
+		return is_array( $s ) && ! empty( $s['useSnippet'] ) && ! empty( $s['accountID'] )
+			&& in_array( 'adsense', (array) get_option( 'googlesitekit_active_modules', [] ), true );
+	}
+
+	/** The AdSense publisher ID (pub-1234…): from Site Kit when it is connected, else from the pasted loader or ad units. */
+	public static function adsense_publisher(): string {
+		$s = get_option( 'googlesitekit_adsense_settings' );
+		if ( is_array( $s ) && preg_match( '/^pub-\d+$/', (string) ( $s['accountID'] ?? '' ) ) ) {
+			return $s['accountID'];
+		}
+		$pasted = implode( ' ', array_map( fn( $slot ) => self::ad( $slot ), array_keys( self::AD_SLOTS ) ) ) . ' ' . get_option( 'rp_ads_loader', '' );
+		return preg_match( '/ca-(pub-\d+)/', $pasted, $m ) ? $m[1] : '';
+	}
+
+	/**
+	 * /ads.txt, which AdSense asks every site for ("Earnings at risk" without it). WordPress.com has no web root to
+	 * upload one to, so it is answered here, from the publisher ID above; with no AdSense account yet it stays a 404.
+	 */
+	public static function ads_txt(): void {
+		if ( '/ads.txt' !== (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ) ) {
+			return;
+		}
+		$txt = self::ads_txt_body();
+		if ( '' === $txt ) {
+			return;
+		}
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'Cache-Control: public, max-age=86400' );
+		echo $txt . "\n";     // plain text, never HTML
+		exit;
+	}
+
+	/** What /ads.txt says: the text saved under Settings › Ads, else one line for the AdSense publisher; '' for none. */
+	public static function ads_txt_body(): string {
+		$saved = trim( str_replace( "\r", '', (string) get_option( 'rp_ads_txt', '' ) ) );
+		if ( '' !== $saved ) {
+			return $saved;
+		}
+		$pub = self::adsense_publisher();
+		return '' === $pub ? '' : 'google.com, ' . $pub . ', DIRECT, f08c47fec0942fa0';
+	}
+
 	/** The loader script, only when at least one slot has code; printed once in the head. */
 	public static function ads_loader(): string {
 		$loader = trim( (string) get_option( 'rp_ads_loader', '' ) );
-		if ( '' === $loader ) {
+		if ( '' === $loader || self::site_kit_places_adsense() ) {
 			return '';
 		}
 		foreach ( array_keys( self::AD_SLOTS ) as $slot ) {
