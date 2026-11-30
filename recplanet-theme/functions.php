@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RP_THEME_VERSION', '0.5.1' );
+define( 'RP_THEME_VERSION', '0.5.2' );
 define( 'RP_THEME_DIR', get_template_directory() );
 define( 'RP_THEME_URI', get_template_directory_uri() );
 

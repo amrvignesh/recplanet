@@ -80,9 +80,9 @@ class Account {
 			$link = add_query_arg( [ 'confirm_email' => $hash ], self::page() );
 			wp_mail( $email, '[RecPlanet] Confirm your new email address',
 				'Hello ' . $name . ",\n\nSomeone, probably you, asked to use this address for a RecPlanet account. To confirm it, open this link while signed in:\n\n" . $link . "\n\nThe link works for two days. If you did not ask for this, ignore this email; nothing changes.\n" );
-			self::go( add_query_arg( 'rp_saved', 'email', self::page() ) );
+			self::done( 'email', 'profile' );
 		}
-		self::go( add_query_arg( 'rp_saved', 'details', self::page() ) );
+		self::done( 'details', 'profile' );
 	}
 
 	/** The link from the confirmation email: switch the address once it is opened by the same, signed-in member. */
@@ -105,7 +105,7 @@ class Account {
 		}
 		wp_update_user( [ 'ID' => $u->ID, 'user_email' => $p['email'] ] );
 		delete_user_meta( $u->ID, 'rp_pending_email' );
-		self::go( add_query_arg( 'rp_saved', 'email_confirmed', self::page() ) );
+		self::done( 'email_confirmed', 'profile' );
 	}
 
 	/** Password: the current one, then the new one twice. The member stays signed in. */
@@ -113,21 +113,21 @@ class Account {
 		check_admin_referer( 'rp_account_password' );
 		$u = wp_get_current_user();
 		if ( self::too_many( 'pw_' . $u->ID, 6, 15 * MINUTE_IN_SECONDS ) ) {
-			self::fail( 'Too many tries. Wait a quarter of an hour and try again.', '#password' );
+			self::fail( 'Too many tries. Wait a quarter of an hour and try again.', 'password' );
 		}
 		$cur = (string) wp_unslash( $_POST['current'] ?? '' );
 		$new = (string) wp_unslash( $_POST['new'] ?? '' );
 		if ( ! wp_check_password( $cur, $u->user_pass, $u->ID ) ) {
-			self::fail( 'Your current password is not right.', '#password' );
+			self::fail( 'Your current password is not right.', 'password' );
 		}
 		if ( strlen( $new ) < 8 ) {
-			self::fail( 'Choose a new password of at least eight characters.', '#password' );
+			self::fail( 'Choose a new password of at least eight characters.', 'password' );
 		}
 		if ( $new !== (string) wp_unslash( $_POST['again'] ?? '' ) ) {
-			self::fail( 'The two new passwords are not the same.', '#password' );
+			self::fail( 'The two new passwords are not the same.', 'password' );
 		}
 		wp_update_user( [ 'ID' => $u->ID, 'user_pass' => $new ] );     // core signs the member back in on this request
-		self::go( add_query_arg( 'rp_saved', 'password', self::page() ) . '#password' );
+		self::done( 'password', 'password' );
 	}
 
 	/** Delete the account: everything the member added moves to a new anonymous account first. */
@@ -135,17 +135,17 @@ class Account {
 		check_admin_referer( 'rp_account_delete' );
 		$u = wp_get_current_user();
 		if ( ! self::can_delete( $u->ID ) ) {
-			self::fail( 'Editor and administrator accounts cannot be deleted here.', '#delete' );
+			self::fail( 'Editor and administrator accounts cannot be deleted here.', 'delete' );
 		}
 		if ( self::too_many( 'del_' . $u->ID, 6, 15 * MINUTE_IN_SECONDS ) ) {
-			self::fail( 'Too many tries. Wait a quarter of an hour and try again.', '#delete' );
+			self::fail( 'Too many tries. Wait a quarter of an hour and try again.', 'delete' );
 		}
 		if ( empty( $_POST['sure'] ) || ! wp_check_password( (string) wp_unslash( $_POST['password'] ?? '' ), $u->user_pass, $u->ID ) ) {
-			self::fail( 'Tick the box and enter your password to delete the account.', '#delete' );
+			self::fail( 'Tick the box and enter your password to delete the account.', 'delete' );
 		}
 		$anon = self::anonymise( $u->ID );
 		if ( ! $anon ) {
-			self::fail( 'The account could not be deleted. Please write to us through the contact page.', '#delete' );
+			self::fail( 'The account could not be deleted. Please write to us through the contact page.', 'delete' );
 		}
 		wp_logout();
 		self::go( add_query_arg( 'rp_saved', 'deleted', self::page() ) );
@@ -200,8 +200,13 @@ class Account {
 		return $n >= $limit;
 	}
 
-	private static function fail( string $message, string $anchor = '' ): void {
-		self::go( add_query_arg( 'rp_error', rawurlencode( $message ), self::page() ) . $anchor );
+	/** Back to a tab of /account/ with a message. */
+	private static function fail( string $message, string $tab = 'profile' ): void {
+		self::go( add_query_arg( [ 'tab' => $tab, 'rp_error' => rawurlencode( $message ) ], self::page() ) );
+	}
+
+	private static function done( string $what, string $tab ): void {
+		self::go( add_query_arg( [ 'tab' => $tab, 'rp_saved' => $what ], self::page() ) );
 	}
 
 	private static function go( string $to ): void {
