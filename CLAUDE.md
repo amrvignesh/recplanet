@@ -43,6 +43,7 @@ tar czf - $F | base64 -w0 | $SSH "mkdir -p ~/rp-stage && cd ~/rp-stage && base64
 - WP-CLI has 512 MB; the memcached object cache grows per post touched. Loops over many posts must call `wp_suspend_cache_addition(true)` and `RP\Index::free_memory()` every few hundred rows.
 - `WP::handle_404()` returns early when the query is already flagged 404 in `pre_get_posts`, so `Rewrites::legacy_redirect()` sends the 404 status itself.
 - **Jetpack Search answers the main search query**: at most 100 a page, and it 404s any page starting past the 1,000th result. The theme pages search with its own `?per=`/`?pg=` and keeps the posts query's `paged` under that depth (`functions.php`, `index.php`).
+- **WordPress.com's comment layer** (Jetpack Comments / "Verbum", from the `wpcomsh` mu-plugin) takes over the comment form and can switch `comment_registration` off for Facebook sign-ins. `RP\Comments::early()` forces `enable_verbum_commenting` off before `plugins_loaded`; keep it there.
 - The database refuses spatial indexes; lat/lng B-tree indexes are the design.
 - `wp --user=1` fails: the admin's user ID is not 1.
 - Image paths get a platform 404 before WordPress runs, so they cannot be redirected.
