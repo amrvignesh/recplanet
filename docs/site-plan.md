@@ -1,5 +1,7 @@
 # RecPlanet on WordPress: the plan
 
+> **Historical.** This is the plan written before the build, in September 2026. The site has been live since 10 October 2026 and some details changed along the way (for example: no spatial index, facilities are typed tags, maps use OpenFreeMap with Google Embed only). For how things are now, read the [README](../README.md) and [CLAUDE.md](../CLAUDE.md); where this plan and the code disagree, the code is right.
+
 Written 20 September 2026 from the live-site audit and the database sample. Companion documents: `migration/findings-2026-09-20.md` (what the data holds) and the approved visual direction at https://claude.ai/artifact/PrvwWn555ESYLCUAeH6AJk.
 
 ## 1. What we are building
