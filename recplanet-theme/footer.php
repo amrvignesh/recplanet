@@ -16,7 +16,7 @@
       </div>
       <div class="col"><h4>Take part</h4>
         <?php if ( has_nav_menu( 'footer-take-part' ) ) { wp_nav_menu( [ 'theme_location' => 'footer-take-part', 'container' => false, 'items_wrap' => '%3$s', 'depth' => 1 ] ); } else { ?>
-        <a href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Photo contest</a><?php if ( is_user_logged_in() ) : ?><a href="<?php echo esc_url( home_url( '/contest/#enter' ) ); ?>">Add a photo</a><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a><?php else : ?><a href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a href="<?php echo esc_url( wp_login_url() ); ?>">Sign in</a><?php endif; ?><a href="<?php echo esc_url( home_url( '/write/' ) ); ?>">Write a post</a><a href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">Contest rules</a>
+        <a href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Photo contest</a><?php if ( is_user_logged_in() ) : ?><a href="<?php echo esc_url( home_url( '/contest/#enter' ) ); ?>">Add a photo</a><a href="<?php echo esc_url( home_url( '/account/' ) ); ?>">Your account</a><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a><?php else : ?><a href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a href="<?php echo esc_url( wp_login_url() ); ?>">Sign in</a><?php endif; ?><a href="<?php echo esc_url( home_url( '/write/' ) ); ?>">Write a post</a><a href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">Contest rules</a>
         <?php } ?>
       </div>
       <div class="col"><h4>About</h4>

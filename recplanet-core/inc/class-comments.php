@@ -10,8 +10,8 @@ defined( 'ABSPATH' ) || exit;
  *   - Every comment from someone who cannot moderate is held, including a member's comment on their own post (core
  *     would approve that one), whatever the Discussion settings say. Editors approve them under Comments.
  *   - Ten comments an hour per member, on top of core's flood check.
- *   - The commenter is emailed when their comment is approved; core already emails moderators about each new one and
- *     tells a post's author when a comment on it is approved.
+ *   - Core emails moderators (the site's own address) about each new comment. Members are not emailed: a member sees
+ *     their waiting comments on the page and on /account/.
  *   - The theme's comments.php draws the list and the form; Jetpack's / WordPress.com's own comment form is switched
  *     off for these post types so that one is used.
  */
@@ -39,7 +39,6 @@ class Comments {
 		foreach ( [ 'post', POST_PARK, POST_PHOTO ] as $type ) {
 			add_filter( "jetpack_comment_form_enabled_for_$type", '__return_false' );
 		}
-		add_action( 'transition_comment_status', [ __CLASS__, 'approved' ], 10, 3 );
 		add_filter( 'get_comment_link', [ __CLASS__, 'park_link' ], 10, 2 );
 	}
 
@@ -90,16 +89,4 @@ class Comments {
 		return 0;
 	}
 
-	/** Tell the commenter when an editor approves their comment. */
-	public static function approved( string $new, string $old, \WP_Comment $c ): void {
-		if ( 'approved' !== $new || 'unapproved' !== $old || ! $c->user_id || (int) $c->user_id === get_current_user_id() ) {
-			return;
-		}
-		$u = get_userdata( (int) $c->user_id );
-		if ( ! $u ) {
-			return;
-		}
-		wp_mail( $u->user_email, '[RecPlanet] Your comment is live',
-			'Hello ' . $u->display_name . ",\n\nYour comment on \"" . get_the_title( (int) $c->comment_post_ID ) . '" has been approved:' . "\n" . get_comment_link( $c ) . "\n" );
-	}
 }

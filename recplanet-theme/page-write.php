@@ -18,7 +18,7 @@ the_post();
 $rp_park  = $rp_edit ? (int) get_post_meta( $rp_edit->ID, 'rp_park_id', true ) : 0;
 $rp_tags  = $rp_edit ? implode( ', ', wp_get_post_tags( $rp_edit->ID, [ 'fields' => 'names' ] ) ) : '';
 $rp_saved = sanitize_key( $_GET['rp_saved'] ?? '' );
-$rp_said  = [ 'new' => 'Thank you. Your post is waiting for an editor and goes live once it is approved; we will email you.', 'updated' => 'Your changes are saved. The post is still waiting for an editor.', 'withdrawn' => 'The post was withdrawn.' ];
+$rp_said  = [ 'new' => 'Thank you. Your post is waiting for an editor and goes live once it is approved. Its status shows under Your posts below.', 'updated' => 'Your changes are saved. The post is still waiting for an editor.', 'withdrawn' => 'The post was withdrawn.' ];
 ?>
 <div class="wrap writer">
   <div class="phead one">

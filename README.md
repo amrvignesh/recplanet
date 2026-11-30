@@ -65,6 +65,7 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `class-messages.php` | contact form storage, Inbox and Corrections screens |
 | `class-members.php`, `class-roles.php` | `/join/` and `/sign-in/` on site pages; `rp_member` role (caps added after launch go through `Roles::maybe_upgrade()`, versioned by `rp_roles_version`); members never see wp-admin |
 | `class-member-posts.php` | members write blog posts at `/write/` (`rp_write_posts`): saved as `pending`, editable or withdrawable only while pending; image-only uploads ≤ 20 MB, own media only; editors emailed on submission, the author on approve (publish) or decline (trash); pending count on the Posts menu |
+| `class-account.php` | `/account/` for members: name, email (switches only after the link sent to the new address is opened), password, and self-service deletion, which moves everything the member added to a new unique "Anonymous member" account (no role, no email) before removing them; editors and admins cannot delete themselves there. Also keeps core's password/email-change notices and comment notifications away from members |
 | `class-comments.php` | comments: members only, every one held for an editor (forced regardless of Discussion settings), 10 an hour; open on posts and parks, closed on photos; Jetpack's comment form off; commenter emailed on approval |
 | `class-settings.php` | RecPlanet › Settings (maps keys, counter, contest, message board, home text, contact/Turnstile, **Ads**, embed origins); `/ads.txt` |
 | `class-tools-admin.php` | park list columns/filters, Activity suggestions, Data quality, Missing links (404 log + redirect box) |
@@ -83,6 +84,7 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `page-world.php` | `/world/`, live world map (`world-map.js`), US choropleth, country list |
 | `page-acre-counter.php` | `/acre-counter/` by country › state › city, 100 places a page |
 | `page-states.php`, `page-activities.php`, `page-blog-tags.php`, `page-about.php`, `page-contact.php`, `page-join.php`, `page-sign-in.php` | the named pages (assigned as page templates) |
+| `page-account.php` | `/account/` (page ID 422, "Your account"): details, password, what the member has added (photos, posts, comments with status), delete account |
 | `page-write.php` | `/write/`: members write a post (classic editor with Add Media, cover photo, tags, park) and see "Your posts" with status |
 | `comments.php` | the comment list and form for posts and parks; signed-out visitors get "Join free / Sign in" |
 | `single-rp_photo.php`, `single-rp_contest.php`, `archive-rp_contest.php` | photos (with star voting and the vote window) and contests |

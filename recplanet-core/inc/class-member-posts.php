@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
  *   - Content goes through WordPress's kses (members lack unfiltered_html); links get rel="nofollow ugc".
  *   - Photos inside the text come from the media window, limited for members to images of 20 MB or less and to
  *     their own uploads.
- *   - Editors are emailed about each submission; the member is emailed when it goes live or is declined.
+ *   - Editors are emailed about each submission (at the site's own address); members are not emailed, and see the
+ *     outcome under "Your posts".
  * Posts written here carry the meta rp_member_post = 1, which is what the emails key on.
  */
 class Member_Posts {
@@ -260,23 +261,19 @@ class Member_Posts {
 			. 'Everything waiting: ' . admin_url( 'edit.php?post_status=pending&post_type=post' ) . "\n" );
 	}
 
-	/** Approve = publish, decline = trash: the member hears about either, unless they withdrew it themselves. */
+	/**
+	 * Approve = publish, decline = trash. A post an editor declines is marked, so "Your posts" can say so; one the
+	 * member withdrew is not. Members are not emailed: they see the outcome under "Your posts" on /write/ and on
+	 * /account/ (the site emails members nothing but account confirmation, email verification and two-factor mail).
+	 */
 	public static function status_changed( string $new, string $old, \WP_Post $post ): void {
 		if ( 'post' !== $post->post_type || 'pending' !== $old || ! get_post_meta( $post->ID, 'rp_member_post', true ) ) {
 			return;
 		}
-		$author = get_userdata( (int) $post->post_author );
-		if ( ! $author || (int) $post->post_author === get_current_user_id() ) {
-			return;
-		}
 		if ( 'publish' === $new ) {
 			delete_post_meta( $post->ID, 'rp_declined' );
-			wp_mail( $author->user_email, '[RecPlanet] Your post is live: ' . $post->post_title,
-				'Hello ' . $author->display_name . ",\n\nYour post \"" . $post->post_title . '" has been approved and is on RecPlanet now:' . "\n" . get_permalink( $post ) . "\n\nThank you for writing it.\n" );
-		} elseif ( 'trash' === $new ) {
+		} elseif ( 'trash' === $new && (int) $post->post_author !== get_current_user_id() ) {
 			update_post_meta( $post->ID, 'rp_declined', 1 );
-			wp_mail( $author->user_email, '[RecPlanet] Your post was not published: ' . $post->post_title,
-				'Hello ' . $author->display_name . ",\n\nAn editor read your post \"" . $post->post_title . '" and decided not to publish it.' . "\n" . 'If you would like to know why, write to us: ' . home_url( '/contact/' ) . "\n" );
 		}
 	}
 

@@ -39,6 +39,7 @@ require_once RP_CORE_DIR . 'inc/class-draw.php';
 require_once RP_CORE_DIR . 'inc/class-roles.php';
 require_once RP_CORE_DIR . 'inc/class-member-posts.php';
 require_once RP_CORE_DIR . 'inc/class-hubs.php';
+require_once RP_CORE_DIR . 'inc/class-account.php';
 require_once RP_CORE_DIR . 'inc/class-comments.php';
 RP\Comments::early();     // before plugins_loaded, where WordPress.com's comment layer decides whether to load
 
@@ -83,6 +84,7 @@ add_action( 'plugins_loaded', function () {
 	RP\Draw::init();
 	RP\Member_Posts::init();
 	RP\Hubs::init();
+	RP\Account::init();
 	RP\Comments::init();
 	RP\Tables::maybe_upgrade();
 	RP\Roles::maybe_upgrade();

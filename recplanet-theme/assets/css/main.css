@@ -754,3 +754,14 @@ body.admin-bar .trip{top:calc(94px + env(safe-area-inset-top,0px))}
 .act-ico{display:inline-block;vertical-align:middle;border-radius:50%;object-fit:cover;margin-right:7px;flex:none}
 .tags a .act-ico{margin-right:6px}
 .grid3 .box b .act-ico{margin-right:10px}
+
+/* the member's account page (/account/) */
+.account .acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:960px}
+@media (max-width:760px){.account .acct-grid{grid-template-columns:1fr}}
+.account .yours{max-width:960px}
+.acct-h{font-size:17px;margin:22px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.acct-h small{color:var(--muted);font-size:13px}
+.acct-h a{margin-left:auto;font-size:13px;font-weight:700}
+.prow.mine .pname .cmt{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.upload.danger{border-color:#E7B3A6;background:#FFF7F4;max-width:620px}
+.danger-btn{border-color:#C4391C;color:#C4391C}

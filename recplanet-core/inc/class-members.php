@@ -83,7 +83,8 @@ class Members {
 		if ( in_array( $script, [ 'admin-post.php', 'admin-ajax.php', 'async-upload.php' ], true ) ) {
 			return;
 		}
-		wp_safe_redirect( home_url( '/contest/' ) );
+		// The profile screen has a front-end twin; everything else in wp-admin leads to the contest.
+		wp_safe_redirect( 'profile.php' === $script ? home_url( '/account/' ) : home_url( '/contest/' ) );
 		exit;
 	}
 

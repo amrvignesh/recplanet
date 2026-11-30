@@ -36,6 +36,7 @@ $rp_icons  = [
       <?php if ( ! is_front_page() ) : ?><a class="acre-chip" href="<?php echo esc_url( home_url( '/acre-counter/' ) ); ?>" title="<?php echo esc_attr( RP\format_acres( $rp_world['acres'] ) . ' acres on file' ); ?>"><b class="num"><?php echo esc_html( $rp_short ); ?></b><span>acres</span></a><?php endif; ?>
       <?php if ( is_user_logged_in() ) : ?>
         <a class="join" href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Add a photo</a>
+        <a class="signin" href="<?php echo esc_url( home_url( '/account/' ) ); ?>">Account</a>
         <a class="signin" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a>
       <?php else : ?>
         <a class="join" href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a>
@@ -84,7 +85,7 @@ $rp_icons  = [
         <?php if ( ! is_front_page() ) : ?><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a><?php endif; ?>
         <a href="<?php echo esc_url( home_url( '/about-us/' ) ); ?>">About</a>
         <a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">Contact</a>
-        <?php if ( is_user_logged_in() ) : ?><a href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Add a photo</a><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a><?php else : ?><a href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a href="<?php echo esc_url( wp_login_url() ); ?>">Sign in</a><?php endif; ?>
+        <?php if ( is_user_logged_in() ) : ?><a href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Add a photo</a><a href="<?php echo esc_url( home_url( '/account/' ) ); ?>">Your account</a><a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Log out</a><?php else : ?><a href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a href="<?php echo esc_url( wp_login_url() ); ?>">Sign in</a><?php endif; ?>
       </div>
     </nav>
   </div>
