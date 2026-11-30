@@ -5,7 +5,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'RP_THEME_VERSION', '0.3.1' );
+define( 'RP_THEME_VERSION', '0.4.0' );
 define( 'RP_THEME_DIR', get_template_directory() );
 define( 'RP_THEME_URI', get_template_directory_uri() );
 
@@ -63,6 +63,10 @@ add_action( 'wp_enqueue_scripts', function () {
 		wp_enqueue_style( 'maplibre', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', [], '4.7.1' );
 		wp_enqueue_script( 'maplibre', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', [], '4.7.1', true );
 		wp_enqueue_script( 'rp-world-map', RP_THEME_URI . '/assets/js/world-map.js', [ 'maplibre', 'rp-main' ], RP_THEME_VERSION, true );
+	}
+	// Replies under a comment move the form beside it (comments.php); only where members can comment.
+	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) && is_user_logged_in() ) {
+		wp_enqueue_script( 'comment-reply' );
 	}
 	if ( ! is_admin() ) {
 		wp_dequeue_style( 'wp-block-library' );

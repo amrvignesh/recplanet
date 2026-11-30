@@ -689,3 +689,47 @@ body.admin-bar .trip{top:calc(94px + env(safe-area-inset-top,0px))}
 .azbar .chip{min-height:38px;padding:6px 12px;font-size:13px}
 .chip.off{opacity:.35;border-color:var(--line);pointer-events:none}
 .tag-group{margin-top:28px;scroll-margin-top:72px}.tag-group h2{font-size:22px;margin-bottom:10px}
+
+/* writing a post (/write/): the form, the editor, "Your posts" */
+.writer .write-form{max-width:860px;gap:16px}
+.upload .ttl{font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:800}
+.upload small{font-weight:500;color:var(--muted)}
+.upload .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.upload .grid2{grid-template-columns:1fr}}
+.upload .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.signin-to{max-width:560px;margin:10px 0 0}
+.w-editor{display:flex;flex-direction:column;gap:6px}
+.w-editor .lbl{font-size:13px;font-weight:700}
+.w-editor .wp-editor-wrap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.w-editor .wp-editor-tools{padding:8px 8px 0;background:var(--bg-2)}
+.w-editor textarea.wp-editor-area{border:0;border-radius:0;font-size:15px;color:#131313;background:#fff}
+.w-editor .mce-toolbar-grp,.w-editor .quicktags-toolbar{background:var(--bg-2)!important}
+.writer .notice-ok,.writer .notice-bad{max-width:860px;margin:0 0 16px}
+.yours{max-width:860px;margin-top:40px}
+.prow.mine{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center}
+.prow.mine form{display:inline}
+.prow.mine .acts{display:flex;gap:14px;font-weight:700}
+.badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--bg-2);color:var(--ink-2);white-space:nowrap}
+.badge.s-publish{background:var(--lime);color:#fff}.badge.s-pending{background:#FFE7C2;color:#7A3B00}.badge.s-trash{background:#F4D6D0;color:#7A1E0B}
+.linkish{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--orange);cursor:pointer;text-decoration:underline}
+@media (max-width:640px){.prow.mine{grid-template-columns:1fr;gap:6px}}
+.about-park{display:inline-flex;gap:10px;align-items:center;align-self:flex-start;padding:10px 16px;border:2px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink)}
+.about-park span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+/* comments: members only, each approved first (comments.php) */
+.comments{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+.comment-list,.comment-list .children{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.comment-list .children{margin:14px 0 0 28px;padding-left:14px;border-left:2px solid var(--line)}
+.cm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.cm header{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.cm header .av{border-radius:50%}
+.cm header time{font-size:12px;color:var(--muted)}
+.cm .entry{font-size:15px;line-height:1.6}
+.cm .reply a{font-size:13px;font-weight:700}
+.waiting>.cm{border-style:dashed;opacity:.85}
+.comment-form{max-width:720px}
+.comment-form p{margin:0}
+.comment-form textarea{width:100%;min-height:120px}
+.comment-form .form-submit{margin-top:4px}
+#cancel-comment-reply-link{margin-left:10px;font-size:13px}

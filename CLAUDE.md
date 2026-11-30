@@ -54,6 +54,7 @@ tar czf - $F | base64 -w0 | $SSH "mkdir -p ~/rp-stage && cd ~/rp-stage && base64
 - **The acre counter is always a sum** over published parks (`park_index` → `acre_rollup`), never a typed number. The headline is the world total, Antarctica included.
 - **Keep every old URL working**: park paths are the old Drupal paths exactly; anything else old must 301 (redirect table, `legacy_redirect`).
 - No forum. Voting is open to visitors without an account, one vote per photo per connection.
+- **Members' posts and comments go live only after an editor approves them.** Posts: pending until published, editable by the member only while pending. Comments: members only, on posts and parks (not photos), every one held. Keep those rules in code, not in the Discussion settings.
 - Maps stay free: OpenFreeMap + MapLibre, Google **Embed** only. No metered Google Maps APIs or billing account.
 - Brand: lime `#88B500`, sky `#0FB8E6`/`#00A7F4`, orange `#E85305`, hill greens `#2F6B3A`/`#4E8C3A`/`#9ED36A`, ink `#131313`; Bricolage Grotesque, Nunito Sans, Caveat (tagline only).
 - **Ads must stay non-aggressive and within AdSense policy**: no ads in pop-ups/dialogs, none next to the voting stars, never two side ads touching, no wording that ties prizes to seeing ads (the old "AdBlock users will not receive prizes" line was removed). See README › Ads.

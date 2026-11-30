@@ -89,6 +89,7 @@ endif;
     <div>
       <div class="eyebrow">Blog</div>
       <h1><?php echo is_home() ? 'From the trail notebook' : wp_strip_all_tags( get_the_archive_title() ); ?></h1>
+      <?php if ( is_home() ) : ?><p class="lead" style="margin-top:14px">Trips, trails and parks, written by RecPlanet members. <a class="btn btn-orange" style="margin-left:6px" href="<?php echo esc_url( home_url( '/write/' ) ); ?>">Write a post</a></p><?php endif; ?>
     </div>
   </div>
   <?php if ( have_posts() ) : ?>

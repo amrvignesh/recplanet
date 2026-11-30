@@ -62,7 +62,9 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `class-park-admin.php` | the park editor's Park details box, map picker, address lookup, steward picker, Facilities tag box |
 | `class-freshness.php` | "Is this still right?" on park pages → RecPlanet › Corrections |
 | `class-messages.php` | contact form storage, Inbox and Corrections screens |
-| `class-members.php`, `class-roles.php` | `/join/` and `/sign-in/` on site pages; `rp_member` role; members never see wp-admin |
+| `class-members.php`, `class-roles.php` | `/join/` and `/sign-in/` on site pages; `rp_member` role (caps added after launch go through `Roles::maybe_upgrade()`, versioned by `rp_roles_version`); members never see wp-admin |
+| `class-member-posts.php` | members write blog posts at `/write/` (`rp_write_posts`): saved as `pending`, editable or withdrawable only while pending; image-only uploads ≤ 20 MB, own media only; editors emailed on submission, the author on approve (publish) or decline (trash); pending count on the Posts menu |
+| `class-comments.php` | comments: members only, every one held for an editor (forced regardless of Discussion settings), 10 an hour; open on posts and parks, closed on photos; Jetpack's comment form off; commenter emailed on approval |
 | `class-settings.php` | RecPlanet › Settings (maps keys, counter, contest, message board, home text, contact/Turnstile, **Ads**, embed origins); `/ads.txt` |
 | `class-tools-admin.php` | park list columns/filters, Activity suggestions, Data quality, Missing links (404 log + redirect box) |
 | `class-human-scale.php` | "about one and a third football fields" copy from acreage |
@@ -80,6 +82,8 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `page-world.php` | `/world/`, live world map (`world-map.js`), US choropleth, country list |
 | `page-acre-counter.php` | `/acre-counter/` by country › state › city, 100 places a page |
 | `page-states.php`, `page-activities.php`, `page-blog-tags.php`, `page-about.php`, `page-contact.php`, `page-join.php`, `page-sign-in.php` | the named pages (assigned as page templates) |
+| `page-write.php` | `/write/`: members write a post (classic editor with Add Media, cover photo, tags, park) and see "Your posts" with status |
+| `comments.php` | the comment list and form for posts and parks; signed-out visitors get "Join free / Sign in" |
 | `single-rp_photo.php`, `single-rp_contest.php`, `archive-rp_contest.php` | photos (with star voting and the vote window) and contests |
 
 ## Data model
@@ -116,7 +120,7 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `…/page/N/` | list pages (50 a page) |
 | `/activities/{a}/`, `/facilities/{f}/`, `/managed-by/{steward}/` | archives (no index page at `/facilities/` or `/managed-by/`) |
 | `/photos/…`, `/contest/…` | photos and contests |
-| `/atlas/`, `/world/`, `/states/`, `/activities/`, `/acre-counter/`, `/blog/`, `/blog-tags/`, `/contact/`, `/join/`, `/sign-in/`, `/about-us/`, `/rules/` | named pages |
+| `/atlas/`, `/world/`, `/states/`, `/activities/`, `/acre-counter/`, `/blog/`, `/blog-tags/`, `/contact/`, `/join/`, `/sign-in/`, `/write/`, `/about-us/`, `/rules/` | named pages |
 | `/?s=…&per=20|50|100|200&pg=N` | search (custom paging args, see CLAUDE.md for why) |
 | `/random/` | a random park (302) |
 | `/ads.txt`, `/wp-sitemap.xml`, `/robots.txt` | served by WordPress/plugin |
@@ -142,7 +146,8 @@ Rewrite rules live in `Rewrites::rules()`; **after changing them run `wp rewrite
 
 ## Owner-facing state worth knowing (30 November 2026)
 
-- Drafts waiting for the owner: **Privacy Policy** (`/privacy-policy/`, set as the WordPress privacy page) and **Terms and Conditions** (`/terms-and-conditions/`, needs the governing-law state filled in). The footer links them automatically once published.
+- **Privacy Policy** (`/privacy-policy/`, the WordPress privacy page) and **Terms and Conditions** (`/terms-and-conditions/`) are published and linked from the footer. Both cover member posts and comments. The Terms still read "[STATE — to be filled in before publishing]" for the governing law: the owner has to fill it in.
+- Members write posts at `/write/` (page "Write a post", template `page-write.php`); editors approve them under Posts › Pending and comments under Comments.
 - Open question: whether county pages should include every place in the cities under them (today Harris County shows 85, Houston alone 430).
 - Placeholder pages left by earlier plugins (GeoDirectory, UsersWP, sample page) and the demo "Hello world" post were moved to draft on 2026-11-17.
 

@@ -23,7 +23,7 @@ class Post_Types {
 			'query_var'    => 'rp_park',
 			'menu_icon'    => 'dashicons-palmtree',
 			'menu_position'=> 5,
-			'supports'     => [ 'title', 'editor', 'thumbnail', 'revisions', 'excerpt' ],
+			'supports'     => [ 'title', 'editor', 'thumbnail', 'revisions', 'excerpt', 'comments' ],     // members' notes, approved first (see Comments)
 			'show_in_rest' => true,
 			'taxonomies'   => [ TAX_ACTIVITY, TAX_FACILITY, TAX_STEWARD, TAX_PLACE ],
 			'capability_type' => [ 'rp_park', 'rp_parks' ],

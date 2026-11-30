@@ -32,8 +32,29 @@ class Roles {
 			'delete_rp_photos'   => true,
 			'rp_vote'            => true,
 			'rp_enter_contest'   => true,
+			'rp_write_posts'     => true,      // blog posts from /write/, always pending until an editor publishes
 		] );
 		update_option( 'default_role', 'rp_member' );
+	}
+
+	/** Bumped whenever the capabilities below change; roles live in the database, so a deploy alone changes nothing. */
+	const VERSION = 2;
+
+	/**
+	 * Capabilities added after launch, applied once on the next page load after a deploy (install() runs only on
+	 * activation). 2: rp_write_posts, members write blog posts from /write/ that wait for an editor.
+	 */
+	public static function maybe_upgrade(): void {
+		if ( (int) get_option( 'rp_roles_version', 1 ) >= self::VERSION ) {
+			return;
+		}
+		foreach ( [ 'rp_member', 'editor', 'administrator' ] as $name ) {
+			$r = get_role( $name );
+			if ( $r ) {
+				$r->add_cap( 'rp_write_posts' );
+			}
+		}
+		update_option( 'rp_roles_version', self::VERSION );
 	}
 
 	private static function caps( string $s, string $p ): array {
