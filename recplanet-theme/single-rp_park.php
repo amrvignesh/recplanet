@@ -33,7 +33,7 @@ $city_term  = $place && 'city' === get_term_meta( $place->term_id, 'rp_level', t
     <div>
       <div class="tags" style="margin-bottom:14px">
         <?php if ( $stew_level ) : ?><span class="lvl"><?php echo esc_html( strtoupper( $stew_level ) ); ?></span><?php endif; ?>
-        <?php foreach ( $acts as $a ) : $t = get_term_by( 'name', $a, 'rp_activity' ); ?><a href="<?php echo esc_url( $t ? get_term_link( $t ) : '#' ); ?>"><?php echo esc_html( $a ); ?></a><?php endforeach; ?>
+        <?php foreach ( $acts as $a ) : $t = get_term_by( 'name', $a, 'rp_activity' ); ?><a href="<?php echo esc_url( $t ? get_term_link( $t ) : '#' ); ?>"><?php echo rp_activity_icon( $a, 22 ) . esc_html( $a ); ?></a><?php endforeach; ?>
         <?php if ( ! $acts ) : ?><span class="ph">Activities not yet recorded</span><?php endif; ?>
       </div>
       <h1><?php the_title(); ?></h1>
@@ -57,14 +57,14 @@ $city_term  = $place && 'city' === get_term_meta( $place->term_id, 'rp_level', t
       <div><span class="k">Website</span><span class="v"><?php echo $web ? '<a href="' . esc_url( $web ) . '" rel="nofollow noopener" target="_blank">' . esc_html( wp_parse_url( $web, PHP_URL_HOST ) ?: $web ) . '</a>' : '<span class="ph">none on file</span>'; ?></span></div>
       <div class="wide actions">
         <?php if ( $lat ) : ?><a class="btn btn-lime" href="<?php echo esc_url( rp_directions_url( $lat, $lng ) ); ?>" target="_blank" rel="noopener">Directions</a><?php endif; ?>
-        <a class="btn btn-ghost light" href="<?php echo esc_url( add_query_arg( 'park', $id, home_url( '/contest' ) ) ); ?>">Add a photo</a>
+        <a class="btn btn-ghost light" href="<?php echo esc_url( add_query_arg( 'park', $id, home_url( '/contest/' ) ) ); ?>">Add a photo</a>
       </div>
     </div>
   </div>
 
   <?php if ( $lat && $lng ) : ?>
   <div class="maps">
-    <div class="pmap"><?php echo rp_embed_map( $lat, $lng, get_the_title() . ' on the map' ); ?><a class="btn btn-white open" href="<?php echo esc_url( add_query_arg( [ 'lat' => $lat, 'lng' => $lng ], home_url( '/atlas' ) ) ); ?>">Open in atlas</a></div>
+    <div class="pmap"><?php echo rp_embed_map( $lat, $lng, get_the_title() . ' on the map' ); ?><a class="btn btn-white open" href="<?php echo esc_url( add_query_arg( [ 'lat' => $lat, 'lng' => $lng ], home_url( '/atlas/' ) ) ); ?>">Open in atlas</a></div>
     <div class="pmap sv"><?php echo rp_embed_map( $lat, $lng, 'Street View near ' . get_the_title(), 'streetview' ); ?><span class="pill">Street View</span></div>
   </div>
   <?php endif; ?>
@@ -78,7 +78,7 @@ $city_term  = $place && 'city' === get_term_meta( $place->term_id, 'rp_level', t
             <a class="tile" href="<?php echo esc_url( get_permalink( $p ) ); ?>" style="--r:0;aspect-ratio:4/3"><?php echo has_post_thumbnail( $p ) ? get_the_post_thumbnail( $p, 'rp-card', [ 'loading' => 'lazy' ] ) : rp_scene_svg( $p->ID ); ?><div class="cap"><?php echo esc_html( get_the_title( $p ) ); ?></div></a>
           <?php endforeach; ?>
           <?php if ( ! $photos ) : ?><div class="tile empty">No photos yet</div><?php endif; ?>
-          <a class="tile add" href="<?php echo esc_url( add_query_arg( 'park', $id, home_url( '/contest' ) ) ); ?>"><span>＋</span><span>Add yours</span></a>
+          <a class="tile add" href="<?php echo esc_url( add_query_arg( 'park', $id, home_url( '/contest/' ) ) ); ?>"><span>＋</span><span>Add yours</span></a>
         </div>
         <p class="note">Every upload here fills a gap and is entered in the running contest.</p>
       </div>

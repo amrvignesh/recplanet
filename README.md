@@ -59,7 +59,8 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 | `class-votes.php`, `class-votes-admin.php` | 1–5 star photo ratings, one per photo per connection (IP, /64 for IPv6), stored with the IP; RecPlanet › Votes to remove and block |
 | `class-draw.php` | Contests › Prize draw: the voter prize, run by hand |
 | `class-contest-admin.php`, `class-photo-admin.php` | contest and photo edit screens; approving a photo = publishing it |
-| `class-park-admin.php` | the park editor's Park details box, map picker, address lookup, steward picker, Facilities tag box |
+| `class-park-admin.php` | the park editor's Park details box, map picker, address lookup, steward picker, Facilities tag box; **the address follows the name and place**: renaming a published park or changing its state or city moves it to `state/city/name` (stored as `rp_legacy_path`) with a 301 from the old one (`move_address()`), and the box offers "Move it" when they no longer match |
+| `class-hubs.php` | RecPlanet › Hub pages: editor-written intros for any place page (`/al/hunting/`), draft or published, in the option `rp_hub_intros`; also the "At a glance" facts (stewards, places) for narrowed pages |
 | `class-freshness.php` | "Is this still right?" on park pages → RecPlanet › Corrections |
 | `class-messages.php` | contact form storage, Inbox and Corrections screens |
 | `class-members.php`, `class-roles.php` | `/join/` and `/sign-in/` on site pages; `rp_member` role (caps added after launch go through `Roles::maybe_upgrade()`, versioned by `rp_roles_version`); members never see wp-admin |
@@ -75,7 +76,7 @@ migration/               Drupal 6 audit and import tooling (Python/shell); READM
 |---|---|
 | `front-page.php` + `template-parts/hero.php` | home: counter hero (`#hero`), near me, newest places, coverage, contest, journal |
 | `single-rp_park.php` | a park |
-| `taxonomy-rp_place.php` | country, state, county, city pages, also narrowed to an activity/facility |
+| `taxonomy-rp_place.php` | country, state, county, city pages, also narrowed to an activity/facility; hub intro on top, "At a glance" boxes on narrowed pages, and on state pages every city A to Z |
 | `taxonomy.php` | activity, facility and steward ("Managed by") pages |
 | `index.php` | blog list **and search results** (places from the index + cities, activities, posts) |
 | `page-atlas.php` | `/atlas/`, the full-screen map (`assets/js/atlas.js`) |
@@ -134,7 +135,8 @@ Rewrite rules live in `Rewrites::rules()`; **after changing them run `wp rewrite
 ## SEO and sitemaps
 
 - Core sitemaps at `/wp-sitemap.xml` (~116,000 URLs): parks, places, activities, facilities, stewards, post tags, posts, pages, photos, contests, plus the plugin's `lists` and `filters` providers. Paged lists, sort variants and search results are deliberately left out; search is `noindex`.
-- `inc/seo.php` prints titles, descriptions, canonicals, rel prev/next and JSON-LD.
+- `inc/seo.php` prints titles, descriptions, canonicals, rel prev/next and JSON-LD. Park descriptions are whole sentences of at most 155 characters (`rp_park_meta_description()`: the editor's `rp_meta_description` wins; rules/ordinances and phone lines are skipped); park titles shorten step by step to about 65 characters (`rp_park_seo_title()`); activity pages and narrowed place pages use search phrasing (`rp_activity_noun()`: "Public hunting land in Alabama", "Parks with public restrooms near you"). Singular pages keep their exact permalink as canonical and `og:url` (parks have no trailing slash).
+- Internal links to named pages are always written with the trailing slash (`/atlas/`, `/contest/`…), so no link goes through a 301.
 - Search Console, Analytics (`G-TKHV8N2YZK` via Google tag `GT-55JPTV2`) and AdSense are connected through **Site Kit**.
 
 ## Ads

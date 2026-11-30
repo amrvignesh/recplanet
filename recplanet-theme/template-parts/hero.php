@@ -45,7 +45,7 @@ $dec   = (int) round( ( $head['acres'] - $whole ) * 100 );
       <?php if ( $aq['acres'] > 0 ) : ?><span>Antarctica <b><?php echo esc_html( RP\format_acres( $aq['acres'] ) ); ?></b></span><?php endif; ?>
     </div>
     <div class="hero-cta">
-      <a class="btn btn-orange" href="<?php echo esc_url( home_url( '/atlas' ) ); ?>">Find fun near me</a>
+      <a class="btn btn-orange" href="<?php echo esc_url( home_url( '/atlas/' ) ); ?>">Find fun near me</a>
       <a class="btn btn-white" href="<?php echo esc_url( home_url( '/random/' ) ); ?>">Surprise me</a>
     </div>
   </div>

@@ -9,7 +9,7 @@ $by      = get_post_meta( $id, 'rp_contributor', true ) ?: get_the_author();
 $taken   = get_post_meta( $id, 'rp_taken_on', true );
 $more    = get_posts( [ 'post_type' => 'rp_photo', 'posts_per_page' => 4, 'post_status' => 'publish', 'exclude' => [ $id ], 'author' => get_post_field( 'post_author', $id ) ?: 0,
 	'meta_query' => get_post_meta( $id, 'rp_contributor', true ) ? [ [ 'key' => 'rp_contributor', 'value' => get_post_meta( $id, 'rp_contributor', true ) ] ] : [] ] );
-$crumbs  = [ [ 'Contest', home_url( '/contest' ) ] ];
+$crumbs  = [ [ 'Contest', home_url( '/contest/' ) ] ];
 if ( $contest ) { $crumbs[] = [ get_the_title( $contest ), get_permalink( $contest ) ]; }
 $crumbs[] = [ get_the_title(), get_permalink() ];
 ?>

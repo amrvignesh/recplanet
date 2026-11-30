@@ -21,6 +21,8 @@ if ( ! empty( $_GET['lat'] ) && ! empty( $_GET['lng'] ) ) {
 // ?activity=Fishing,Camping: places with any of the named activities; names are matched against the fixed list.
 $rp_lower = array_map( 'strtolower', RP\ACTIVITIES );
 $activity = implode( ',', array_unique( array_filter( array_map( fn( $n ) => false !== ( $i = array_search( strtolower( trim( $n ) ), $rp_lower, true ) ) ? RP\ACTIVITIES[ $i ] : '', explode( ',', sanitize_text_field( $_GET['activity'] ?? '' ) ) ) ) ) );
+// ?activity_mode=all: places with every ticked activity instead of any of them.
+$mode = 'all' === sanitize_key( $_GET['activity_mode'] ?? '' ) ? 'all' : 'any';
 // ?steward=city,1234: level slugs and steward term ids from a shared link become chips in the Managed by box.
 $stewards = [];
 foreach ( array_filter( explode( ',', sanitize_text_field( $_GET['steward'] ?? '' ) ) ) as $k ) {
@@ -35,13 +37,17 @@ foreach ( array_filter( explode( ',', sanitize_text_field( $_GET['steward'] ?? '
 	}
 }
 ?>
-<div class="atlas2" id="atlas" data-start='<?php echo esc_attr( wp_json_encode( $start ) ); ?>' data-activity="<?php echo esc_attr( $activity ); ?>" data-steward='<?php echo esc_attr( wp_json_encode( $stewards ) ); ?>'>
+<div class="atlas2" id="atlas" data-start='<?php echo esc_attr( wp_json_encode( $start ) ); ?>' data-activity="<?php echo esc_attr( $activity ); ?>" data-activity-mode="<?php echo esc_attr( $mode ); ?>" data-steward='<?php echo esc_attr( wp_json_encode( $stewards ) ); ?>'>
   <aside>
     <div><h4>Travel time from you</h4><div class="seg" id="travel"><button type="button" data-km="1.25" data-mode="walk" class="on">Walk 15</button><button type="button" data-km="3.75" data-mode="bike">Bike 15</button><button type="button" data-km="25" data-mode="drive">Drive 30</button></div><p class="note" style="margin-top:6px">Press <b>Put me here</b> on the map, then tap a spot, or use <b>Locate me</b>.</p></div>
-    <div><h4>Activity lens</h4><div class="chips" id="lens"><button class="chip on" type="button" data-a="">Any</button>
-      <?php $rp_lens = [ 'Playground', 'Fishing', 'Hiking', 'Camping', 'Swimming', 'Disc-Golf', 'Dog-Park', 'Kayaking', 'Skate Park', 'Basketball', 'Picnicking', 'Biking' ]; sort( $rp_lens, SORT_NATURAL | SORT_FLAG_CASE ); foreach ( $rp_lens as $a ) : ?><button class="chip" type="button" data-a="<?php echo esc_attr( $a ); ?>"><?php echo esc_html( $a ); ?></button><?php endforeach; ?>
-      <select id="lensMore" aria-label="More activities"><option value="">More…</option><?php $rp_all = RP\ACTIVITIES; sort( $rp_all, SORT_NATURAL | SORT_FLAG_CASE ); foreach ( $rp_all as $a ) : ?><option value="<?php echo esc_attr( $a ); ?>"><?php echo esc_html( $a ); ?></option><?php endforeach; ?></select>
-    </div><p class="note" style="margin-top:6px">Pick more than one: places with any of them show.</p></div>
+    <div><h4>Activities</h4>
+      <div class="actpick" id="actPick">
+        <input type="search" id="actFilter" placeholder="Filter the list…" aria-label="Filter activities" autocomplete="off">
+        <div class="actlist" id="actList" role="group" aria-label="Activities">
+          <?php $rp_all = RP\ACTIVITIES; sort( $rp_all, SORT_NATURAL | SORT_FLAG_CASE ); foreach ( $rp_all as $a ) : ?><label class="ck"><input type="checkbox" value="<?php echo esc_attr( $a ); ?>"<?php checked( in_array( $a, explode( ',', $activity ), true ) ); ?>><?php echo esc_html( $a ); ?></label><?php endforeach; ?>
+        </div>
+        <div class="actfoot"><span class="seg small" id="actMode"><button type="button" data-m="any"<?php echo 'all' === $mode ? '' : ' class="on"'; ?>>Any of them</button><button type="button" data-m="all"<?php echo 'all' === $mode ? ' class="on"' : ''; ?>>All of them</button></span><button type="button" class="linkish" id="actClear">Clear</button></div>
+      </div><p class="note" style="margin-top:6px" id="actSum">Tick as many as you like.</p></div>
     <div><h4>Managed by</h4>
       <div class="pick" id="stwPick">
         <div class="pick-chips" id="stwChips"></div>

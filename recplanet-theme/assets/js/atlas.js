@@ -5,7 +5,7 @@
   if (!root || typeof maplibregl === 'undefined') return;
   var ACTS = RPc.acts || [], STW = { city: '#88B500', county: '#0FB8E6', state: '#FFE66D', federal: '#E85305', tribal: '#C77DFF', other: '#9FB095' };
   var start = {}; try { start = JSON.parse(root.getAttribute('data-start') || '{}'); } catch (e) {}
-  var state = { acts: (root.getAttribute('data-activity') || '').split(',').filter(Boolean), stw: [], minAc: 0, noPhoto: false, year: new Date().getFullYear(), me: null, travelKm: 1.25, travelMode: 'walk', sel: null, placing: false, selecting: false };
+  var state = { acts: (root.getAttribute('data-activity') || '').split(',').filter(Boolean), mode: root.getAttribute('data-activity-mode') === 'all' ? 'all' : 'any', stw: [], minAc: 0, noPhoto: false, year: new Date().getFullYear(), me: null, travelKm: 1.25, travelMode: 'walk', sel: null, placing: false, selecting: false };
   try { state.stw = JSON.parse(root.getAttribute('data-steward') || '[]') || []; } catch (e) {}
   try { var saved = JSON.parse(localStorage.getItem('rp-me') || 'null'); if (saved) state.me = saved; } catch (e) {}
 
@@ -24,8 +24,8 @@
   /* Managed by: chosen stewards are levels (city, federal ...) or steward term ids, any of which may match. */
   function stwKey(s) { return s.type === 'level' ? s.key : String(s.id); }
   function stwParam() { return state.stw.length ? '&steward=' + state.stw.map(stwKey).join(',') : ''; }
-  /* Activity lens: any number of activities; a place shows when it has any of them. */
-  function actParam() { return state.acts.length ? '&activity=' + encodeURIComponent(state.acts.join(',')) : ''; }
+  /* Activities: any number; a place shows when it has any of them, or all of them when switched. */
+  function actParam() { return state.acts.length ? '&activity=' + encodeURIComponent(state.acts.join(',')) + (state.mode === 'all' && state.acts.length > 1 ? '&activity_mode=all' : '') : ''; }
   function bbox(dp) { var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (v) { return v.toFixed(dp); }).join(','); }
   function params() {
     var p = 'bbox=' + bbox(4);
@@ -93,7 +93,7 @@
   function applyMode() {
     if (!map.getLayer('pt')) return;
     map.setPaintProperty('pt', 'circle-radius', 6); map.setPaintProperty('pt', 'circle-color', state.acts.length ? '#FFB300' : '#88B500');
-    document.getElementById('legend').innerHTML = state.acts.length ? '<span><i style="background:#FFB300"></i>' + state.acts.join(' or ') + '</span>' : '<span><i style="background:#88B500"></i>Places · a number is how many are grouped there</span>';
+    document.getElementById('legend').innerHTML = state.acts.length ? '<span><i style="background:#FFB300"></i>' + state.acts.join(state.mode === 'all' ? ' and ' : ' or ') + '</span>' : '<span><i style="background:#88B500"></i>Places · a number is how many are grouped there</span>';
   }
   function km(a, b) { var R = 6371, dl = (b.lat - a.lat) * Math.PI / 180, dn = (b.lng - a.lng) * Math.PI / 180, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
   function mins(d) { var sp = state.travelMode === 'walk' ? 5 : state.travelMode === 'bike' ? 15 : 50; return Math.max(1, Math.round(d * 1.25 / sp * 60)); }
@@ -129,20 +129,27 @@
   }
 
   /* controls */
-  var lens = document.getElementById('lens'), lensMore = document.getElementById('lensMore');
-  function ensureChip(name) {
-    if (Array.prototype.some.call(lens.querySelectorAll('.chip'), function (x) { return x.getAttribute('data-a') === name; })) return;
-    var b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.setAttribute('data-a', name); b.textContent = name; lens.insertBefore(b, lensMore);
+  /* Activities: a box of checkboxes, filterable; places with any (or, switched, all) of the ticked ones show. */
+  var actList = document.getElementById('actList'), actFilter = document.getElementById('actFilter'), actSum = document.getElementById('actSum'), actMode = document.getElementById('actMode');
+  function paintActs() {
+    Array.prototype.forEach.call(actList.querySelectorAll('input'), function (x) { x.checked = state.acts.indexOf(x.value) >= 0; });
+    Array.prototype.forEach.call(actMode.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === state.mode); });
+    actSum.textContent = state.acts.length ? state.acts.length + ' ticked: places with ' + (state.mode === 'all' && state.acts.length > 1 ? 'all' : 'any') + ' of them show.' : 'Tick as many as you like.';
   }
-  function paintLens() { Array.prototype.forEach.call(lens.querySelectorAll('.chip'), function (x) { var a = x.getAttribute('data-a') || ''; x.classList.toggle('on', a ? state.acts.indexOf(a) >= 0 : !state.acts.length); }); }
-  function toggleAct(name) {
-    if (!name) state.acts = [];
-    else { var i = state.acts.indexOf(name); if (i >= 0) state.acts.splice(i, 1); else { state.acts.push(name); ensureChip(name); } }
-    paintLens(); applyMode(); load();
-  }
-  lens.addEventListener('click', function (e) { var b = e.target.closest('button.chip'); if (b) toggleAct(b.getAttribute('data-a') || ''); });
-  lensMore.addEventListener('change', function () { if (this.value) { toggleAct(this.value); this.value = ''; } });
-  state.acts.forEach(ensureChip); paintLens();
+  function actsChanged() { paintActs(); applyMode(); load(); }
+  actList.addEventListener('change', function (e) {
+    var x = e.target; if (!x || x.type !== 'checkbox') return;
+    var i = state.acts.indexOf(x.value);
+    if (x.checked && i < 0) state.acts.push(x.value); else if (!x.checked && i >= 0) state.acts.splice(i, 1);
+    actsChanged();
+  });
+  actFilter.addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    Array.prototype.forEach.call(actList.querySelectorAll('label'), function (l) { l.hidden = q && l.textContent.toLowerCase().indexOf(q) < 0; });
+  });
+  actMode.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; state.mode = b.getAttribute('data-m'); actsChanged(); });
+  document.getElementById('actClear').addEventListener('click', function () { state.acts = []; actFilter.value = ''; actFilter.dispatchEvent(new Event('input')); actsChanged(); });
+  paintActs();
 
   /* Managed by: a type-ahead over the thousands of stewards and the six levels. Each pick becomes a chip; chips are OR-ed. */
   var pick = document.getElementById('stwPick'), stwQ = document.getElementById('stwQ'), stwList = document.getElementById('stwList'), stwChips = document.getElementById('stwChips');

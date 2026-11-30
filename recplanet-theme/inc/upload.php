@@ -8,13 +8,13 @@ defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_post_rp_upload_photo', 'rp_handle_upload' );
 add_action( 'admin_post_nopriv_rp_upload_photo', function () {
-	wp_safe_redirect( wp_login_url( home_url( '/contest' ) ) );
+	wp_safe_redirect( wp_login_url( home_url( '/contest/' ) ) );
 	exit;
 } );
 
 function rp_handle_upload(): void {
 	check_admin_referer( 'rp_upload_photo' );
-	$back = home_url( '/contest' );
+	$back = home_url( '/contest/' );
 	if ( ! current_user_can( 'rp_enter_contest' ) && ! current_user_can( 'edit_rp_photos' ) ) {
 		wp_safe_redirect( add_query_arg( 'rp_error', 'Your account cannot enter photos.', $back ) );
 		exit;

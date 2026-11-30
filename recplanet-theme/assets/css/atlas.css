@@ -57,3 +57,12 @@
 .atlas2 .pick-list [role=option].hi,.atlas2 .pick-list [role=option]:hover{background:var(--bg-2)}
 .atlas2 .pick-empty{padding:10px;font-size:12px;color:var(--muted)}
 .atlas2 .note{font-size:12px;color:var(--muted)}
+/* Activities: a box of checkboxes with a filter, and an any / all switch */
+.actpick{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.actpick input[type=search]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.actlist{max-height:230px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:2px}
+.actlist label.ck{font-size:13px;min-height:30px}
+.actlist label[hidden]{display:none}
+.actfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.seg.small button{padding:6px 10px;font-size:12px;min-height:32px}
+@media (max-width:420px){.actlist{grid-template-columns:1fr}}

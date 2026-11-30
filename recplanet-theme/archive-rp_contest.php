@@ -30,7 +30,7 @@ $park_pre = ! empty( $_GET['park'] ) ? get_post( (int) $_GET['park'] ) : null;
         <?php if ( $rp_w ) : ?><div><small>Voting contest</small><b>Voter #<?php echo esc_html( number_format( $rp_w ) ); ?> <?php echo 'contest' === $rp_scope ? '' : 'on a photo '; ?>wins</b><small style="margin-top:4px;text-transform:none;letter-spacing:0"><?php echo esc_html( number_format( $rp_v ) ); ?> votes so far</small></div><?php endif; ?>
       </div>
       <?php endif; endif; ?>
-      <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><a class="btn btn-white" href="<?php echo esc_url( home_url( '/rules' ) ); ?>">Contest rules</a></div>
+      <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><a class="btn btn-white" href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">Contest rules</a></div>
     </div>
     <?php get_template_part( 'template-parts/upload-form', null, [ 'contest' => $open, 'park' => $park_pre ] ); ?>
   </div>

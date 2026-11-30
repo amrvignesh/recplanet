@@ -33,6 +33,25 @@ function rp_park_place_line( int $id ): string {
 	return implode( ', ', $parts );
 }
 
+/**
+ * The old site's icon for an activity (assets/img/activity/{name}.jpg, recovered from its theme), or '' when that
+ * activity never had one or it could not be recovered; callers then show the name alone.
+ */
+function rp_activity_icon( string $name, int $size = 24 ): string {
+	static $have = null;
+	if ( null === $have ) {
+		$have = [];
+		foreach ( glob( RP_THEME_DIR . '/assets/img/activity/*.jpg' ) ?: [] as $f ) {
+			$have[ basename( $f, '.jpg' ) ] = true;
+		}
+	}
+	$key = strtolower( str_replace( ' ', '-', trim( $name ) ) );
+	if ( empty( $have[ $key ] ) ) {
+		return '';
+	}
+	return '<img class="act-ico" src="' . esc_url( RP_THEME_URI . '/assets/img/activity/' . $key . '.jpg?v=' . RP_THEME_VERSION ) . '" width="' . $size . '" height="' . $size . '" alt="" loading="lazy" decoding="async">';
+}
+
 /** Activity chips for a park or a list of names. */
 function rp_activity_chips( array $names, string $link_base = '' ): string {
 	$out = '';

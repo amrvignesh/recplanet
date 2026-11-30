@@ -733,3 +733,24 @@ body.admin-bar .trip{top:calc(94px + env(safe-area-inset-top,0px))}
 .comment-form textarea{width:100%;min-height:120px}
 .comment-form .form-submit{margin-top:4px}
 #cancel-comment-reply-link{margin-left:10px;font-size:13px}
+
+/* place pages: an editor-written introduction (RecPlanet › Hub pages), the "At a glance" box, every city A to Z */
+.hub-intro{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:22px;font-size:16px;line-height:1.7}
+.hub-intro.draft{border-style:dashed;border-color:var(--orange)}
+.hub-intro .draft-flag{font-size:13px;font-weight:800;color:var(--orange);margin:0 0 8px}
+.hub-intro .edit-flag{font-size:12px;margin:0 0 6px;text-align:right}
+.hub-intro h2,.hub-intro h3{font-size:20px;margin:14px 0 6px}
+.box.glance .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.box.glance .kv:first-of-type{border-top:0}
+.citydir{margin-top:40px}
+.citydir .azbar{position:static;margin:8px 0 6px}
+.az-group{margin-top:18px;scroll-margin-top:72px}
+.az-group h3{font-size:18px;margin-bottom:6px}
+.az-group ul{list-style:none;margin:0;padding:0;columns:3 180px;column-gap:24px}
+.az-group li{break-inside:avoid;padding:3px 0;font-size:14px}
+.az-group li a{font-weight:700;text-decoration:none}
+.az-group li .n{color:var(--muted);font-size:12px}
+/* the old site's activity icons, where they could be recovered */
+.act-ico{display:inline-block;vertical-align:middle;border-radius:50%;object-fit:cover;margin-right:7px;flex:none}
+.tags a .act-ico{margin-right:6px}
+.grid3 .box b .act-ico{margin-right:10px}

@@ -64,7 +64,7 @@ $posts  = get_posts( [ 'posts_per_page' => 3 ] );
       <p>This strip sits on every page: the breadcrumb and the counter at once, so a one-acre playground still reads as part of the whole.</p>
     </div>
     <?php
-    $rows = [ [ 'United States · ' . number_format( $us['count'] ) . ' places', $us['acres'], home_url( '/world/us' ), false ] ];
+    $rows = [ [ 'United States · ' . number_format( $us['count'] ) . ' places', $us['acres'], home_url( '/world/us/' ), false ] ];
     foreach ( array_slice( $states, 0, 3 ) as $st ) {
       $s = rp_place_stats( $st );
       $rows[] = [ $st->name . ' · ' . number_format( $s['count'] ) . ' places', $s['acres'], get_term_link( $st ), false ];
@@ -81,7 +81,7 @@ $posts  = get_posts( [ 'posts_per_page' => 3 ] );
       <div class="eyebrow" style="color:var(--lime)">Where we are</div>
       <h2>Fifty states, walked end to end, one park at a time</h2>
       <p style="margin-top:14px">The states with the most places on file. Every record was checked by a person, and where the survey is thin we say so.</p>
-      <a class="btn btn-lime" href="<?php echo esc_url( home_url( '/states' ) ); ?>" style="margin-top:24px">Every state and city</a>
+      <a class="btn btn-lime" href="<?php echo esc_url( home_url( '/states/' ) ); ?>" style="margin-top:24px">Every state and city</a>
     </div>
     <div class="mapbox">
       <div class="bars light">
@@ -116,7 +116,7 @@ $posts  = get_posts( [ 'posts_per_page' => 3 ] );
 <?php if ( $posts ) : ?>
 <section id="journal" style="background:var(--bg-2)">
   <div class="wrap">
-    <div class="section-head"><div><div class="eyebrow">Blog</div><h2>From the trail notebook</h2></div><a class="btn btn-ghost" href="<?php echo esc_url( home_url( '/blog' ) ); ?>">All posts</a></div>
+    <div class="section-head"><div><div class="eyebrow">Blog</div><h2>From the trail notebook</h2></div><a class="btn btn-ghost" href="<?php echo esc_url( home_url( '/blog/' ) ); ?>">All posts</a></div>
     <div class="posts">
       <?php foreach ( $posts as $p ) : ?>
         <a class="post" href="<?php echo esc_url( get_permalink( $p ) ); ?>"><time><?php echo esc_html( get_the_date( 'j F Y', $p ) ); ?></time><h3><?php echo esc_html( get_the_title( $p ) ); ?></h3><p><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $p->post_content ), 22 ) ); ?></p></a>
@@ -140,7 +140,7 @@ $posts  = get_posts( [ 'posts_per_page' => 3 ] );
 <section class="contrib" id="contribute">
   <div class="wrap">
     <div><h2>Your photos belong on the map</h2><p style="margin-top:10px">Join free to upload photos, pin them to the parks you know, and enter the contest. Membership is free and always will be.</p></div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-orange" href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a class="btn btn-white" href="<?php echo esc_url( home_url( '/contest' ) ); ?>">Enter the contest</a></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-orange" href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a><a class="btn btn-white" href="<?php echo esc_url( home_url( '/contest/' ) ); ?>">Enter the contest</a></div>
   </div>
 </section>
 <?php get_footer(); ?>

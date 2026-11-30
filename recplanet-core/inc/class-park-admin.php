@@ -12,6 +12,9 @@ class Park_Admin {
 
 	const NONCE = 'rp_park_details';
 
+	/** Title and status of parks as they were before the current save, keyed by post ID (see slug_data()). */
+	private static array $before = [];
+
 	/** Field => [label, type, required, help]. Country, state and city are the location the old database required. */
 	private static function fields(): array {
 		return [
@@ -61,6 +64,11 @@ class Park_Admin {
 	public static function slug_data( array $data, array $postarr ): array {
 		if ( POST_PARK !== ( $data['post_type'] ?? '' ) || 'auto-draft' === ( $data['post_status'] ?? '' ) ) {
 			return $data;
+		}
+		// What the park was before this save (the database still has it here), for the address check in save().
+		$pid = (int) ( $postarr['ID'] ?? 0 );
+		if ( $pid ) {
+			self::$before[ $pid ] = [ 'title' => (string) get_post_field( 'post_title', $pid, 'raw' ), 'status' => (string) get_post_status( $pid ) ];
 		}
 		$title = trim( (string) ( $data['post_title'] ?? '' ) );
 		$name  = (string) ( $data['post_name'] ?? '' );
@@ -363,8 +371,95 @@ JS
 		}
 		$cfg = [ 'lat' => '' === $v['rp_lat'] ? null : (float) $v['rp_lat'], 'lng' => '' === $v['rp_lng'] ? null : (float) $v['rp_lng'], 'center' => self::place_center( $v['rp_country'], $v['rp_state'], $v['rp_city'] ), 'rest' => esc_url_raw( rest_url( 'recplanet/v1/admin/' ) ), 'nonce' => wp_create_nonce( 'wp_rest' ), 'id' => $post->ID ];
 		echo '<div id="rpMapWrap" class="rp-wide" data-cfg="' . esc_attr( wp_json_encode( $cfg ) ) . '"><label>Coordinates on the map</label><div id="rpMap"></div><div id="rpMapBar"><button type="button" class="button" id="rpGeocode">Find by address</button><button type="button" class="button" id="rpMapClear">Clear point</button><p id="rpMapMsg">Click the map to place the park, or drag the pin; the latitude and longitude above follow. Enter a postal code and the city and state fill in from other parks with that code.</p></div></div>';
+		// The address: when the name or place no longer matches it, offer to move it (renaming or moving does it anyway).
+		if ( 'publish' === $post->post_status ) {
+			$now    = self::current_path( $post->ID );
+			$wanted = self::wanted_path( $post->ID );
+			echo '<div class="rp-wide"><label>Web address</label><code>/' . esc_html( $now ) . '</code>';
+			if ( $wanted !== $now ) {
+				echo '<p style="margin-top:6px"><label style="font-weight:400"><input type="checkbox" name="rp_fix_address" value="1"> Move it to <code>/' . esc_html( $wanted ) . '</code>, to match the name and place. The old address will redirect there.</label></p>';
+			} else {
+				echo '<p>Renaming the park or changing its state or city moves the address to match; the old one redirects.</p>';
+			}
+			echo '</div>';
+		}
 		echo '</div>';
 		echo '<script>(function(){var c=document.getElementById("rp_country"),us=document.getElementById("rp_state_us"),o=document.getElementById("rp_state_other");function t(){var isUs=c.value==="us";us.style.display=isUs?"":"none";us.required=isUs;o.style.display=isUs?"none":"";}c.addEventListener("change",t);t();})();</script>';
+	}
+
+	// ------------------------------------------------------------------ the park's address
+
+	/** The path a park is served at now, without slashes: "nh/weare/clark-road-conservation-area-2". */
+	public static function current_path( int $id ): string {
+		return trim( (string) wp_parse_url( (string) get_permalink( $id ), PHP_URL_PATH ), '/' );
+	}
+
+	/**
+	 * The path a park's name and place give: "nh/weare/perkins-pond-state-wildlife-management-area" in the US
+	 * (state/city/name, as the old site built them), "world/ca/name" elsewhere. A path another park already has gets
+	 * -2, -3 … ; the park's own current path never counts as taken.
+	 */
+	public static function wanted_path( int $id ): string {
+		$title   = (string) get_post_field( 'post_title', $id, 'raw' );
+		$slug    = legacy_slug( $title ) ?: (string) get_post_field( 'post_name', $id );
+		$country = strtolower( (string) get_post_meta( $id, 'rp_country', true ) ) ?: 'us';
+		$state   = strtolower( (string) get_post_meta( $id, 'rp_state', true ) );
+		$city    = legacy_slug( (string) get_post_meta( $id, 'rp_city', true ) );
+		$base    = 'us' === $country ? $state . '/' . ( '' !== $city ? $city . '/' : '' ) . $slug : 'world/' . $country . '/' . $slug;
+		for ( $n = 1; $n < 50; $n++ ) {
+			$path = $base . ( $n > 1 ? '-' . $n : '' );
+			if ( ! self::path_taken( $path, $id ) ) {
+				return $path;
+			}
+		}
+		return $base . '-' . $id;
+	}
+
+	/** True when another published park is served at this path (by its old-site path or by its slug). */
+	private static function path_taken( string $path, int $id ): bool {
+		global $wpdb;
+		$other = Rewrites::park_by_path( $path );
+		if ( $other && $other !== $id ) {
+			return true;
+		}
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND post_name = %s AND ID <> %d", POST_PARK, basename( $path ), $id ) );
+		foreach ( $ids as $o ) {
+			if ( self::current_path( (int) $o ) === $path ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Move a park to the address its name and place give. In the US the address is the stored old-site path
+	 * (rp_legacy_path), which lets it stay clean when the slug WordPress needs is unique only with a suffix; the slug
+	 * follows the name as well. The old address 301s to the new one (redirects that pointed at the old one are
+	 * pointed straight at the new one), when the park was already public. Returns the new path, or '' for no change.
+	 */
+	public static function move_address( int $id, bool $was_public = true ): string {
+		global $wpdb;
+		$old = self::current_path( $id );
+		$new = self::wanted_path( $id );
+		if ( $new === $old ) {
+			return '';
+		}
+		$country = strtolower( (string) get_post_meta( $id, 'rp_country', true ) ) ?: 'us';
+		$slug    = wp_unique_post_slug( basename( $new ), $id, 'publish', POST_PARK, 0 );
+		if ( 'us' !== $country ) {
+			$new = 'world/' . $country . '/' . $slug;     // outside the US the slug is the address
+		} else {
+			update_post_meta( $id, 'rp_legacy_path', $new );
+		}
+		$wpdb->update( $wpdb->posts, [ 'post_name' => $slug ], [ 'ID' => $id ] );
+		clean_post_cache( $id );
+		if ( $was_public && '' !== $old ) {
+			$rt = table( 'redirects' );
+			$wpdb->delete( $rt, [ 'old_path' => $new ] );                      // the new address is a page now
+			$wpdb->update( $rt, [ 'new_path' => $new ], [ 'new_path' => $old ] ); // one hop, never two
+			Rewrites::add_redirect( $old, $new, 'rename' );
+		}
+		return $new;
 	}
 
 	public static function save( int $post_id, \WP_Post $post ): void {
@@ -392,6 +487,7 @@ JS
 		if ( '' === $meta['rp_lat'] || '' === $meta['rp_lng'] ) {
 			$meta['rp_lat'] = $meta['rp_lng'] = '';       // both or neither
 		}
+		$place_before = [ (string) get_post_meta( $post_id, 'rp_country', true ), (string) get_post_meta( $post_id, 'rp_state', true ), (string) get_post_meta( $post_id, 'rp_city', true ) ];
 		foreach ( $meta as $k => $val ) {
 			update_post_meta( $post_id, $k, $val );
 		}
@@ -410,6 +506,14 @@ JS
 			}
 			$st = $sid ? get_term( $sid, TAX_STEWARD ) : null;
 			wp_set_object_terms( $post_id, $st instanceof \WP_Term && $st->parent ? [ (int) $st->term_id ] : [], TAX_STEWARD );
+		}
+		// The address follows the name and the place: a published park that was renamed, moved to another state or
+		// city, or whose editor ticked "Move it", gets the address its name and place give, and the old one redirects.
+		$was     = self::$before[ $post_id ] ?? [ 'title' => $post->post_title, 'status' => $post->post_status ];
+		$renamed = trim( $was['title'] ) !== trim( $post->post_title );
+		$moved   = $place_before !== [ $meta['rp_country'], $meta['rp_state'], $meta['rp_city'] ] && '' !== $place_before[1] . $place_before[2];
+		if ( 'publish' === $post->post_status && '' !== trim( $post->post_title ) && ( $renamed || $moved || ! empty( $_POST['rp_fix_address'] ) ) ) {
+			self::move_address( $post_id, 'publish' === $was['status'] );
 		}
 		// Required: a name, a country, a state for the US, a city. Publishing without them is turned into a draft.
 		$missing = [];

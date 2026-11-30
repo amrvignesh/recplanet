@@ -13,7 +13,7 @@ $mode    = $park ? 'park' : 'contest';
     <b style="font-family:'Bricolage Grotesque';font-size:17px"><?php echo $park ? 'Add a photo of ' . esc_html( get_the_title( $park ) ) : 'Enter in under a minute'; ?></b>
     <p class="note" style="margin:0"><?php echo $park ? 'Join free to add your photo to this park&rsquo;s page.' : 'Any recreational photo can enter: a sunset over a lake, a trail, a bird, a frog on a log. Join free to enter; rating needs no account.'; ?></p>
     <a class="btn btn-lime" href="<?php echo esc_url( wp_registration_url() ); ?>">Join free</a>
-    <a class="btn btn-ghost" href="<?php echo esc_url( wp_login_url( $park ? add_query_arg( 'park', $park->ID, home_url( '/contest' ) ) : home_url( '/contest' ) ) ); ?>">Sign in</a>
+    <a class="btn btn-ghost" href="<?php echo esc_url( wp_login_url( $park ? add_query_arg( 'park', $park->ID, home_url( '/contest/' ) ) : home_url( '/contest/' ) ) ); ?>">Sign in</a>
   <?php elseif ( ! current_user_can( 'rp_enter_contest' ) && ! current_user_can( 'edit_rp_photos' ) ) : ?>
     <p class="note">Your account can't add photos. Ask an editor to add the Member role.</p>
   <?php else : ?>
@@ -42,7 +42,7 @@ $mode    = $park ? 'park' : 'contest';
       <label for="taken">Taken on <small style="font-weight:500;color:var(--muted)">(optional)</small><input id="taken" type="date" name="taken_on"></label>
       <label class="ck" style="font-weight:600;font-size:13px"><input type="checkbox" name="rights" value="1" required>I took this photo and hold the rights to it. It is recreational: people doing something recreational, or a public park or other public land. There are no children and no nudity in it.</label>
       <button class="btn btn-lime" type="submit"><?php echo 'park' === $mode ? 'Add the photo' : 'Enter the contest'; ?></button>
-      <small class="note" style="margin:0">An editor approves photos before they show. <a href="<?php echo esc_url( home_url( '/rules' ) ); ?>">The rules.</a></small>
+      <small class="note" style="margin:0">An editor approves photos before they show. <a href="<?php echo esc_url( home_url( '/rules/' ) ); ?>">The rules.</a></small>
     </form>
   <?php endif; ?>
   <?php if ( ! empty( $_GET['rp_uploaded'] ) ) : ?><div class="notice-ok">Thank you. Your photo is in the queue and will show once an editor approves it.</div><?php endif; ?>

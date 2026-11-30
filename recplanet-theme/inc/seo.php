@@ -5,6 +5,135 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * The longest run of whole sentences from $text that fits in $max characters; '' when even the first does not.
+ * Sentences end at . ! or ? followed by a space and a capital or digit, except after an initial or a common
+ * abbreviation ("Thomas L. Crowley", "St. Johns", "Mt. Hood").
+ */
+function rp_sentences_within( string $text, int $max ): string {
+	$text = trim( preg_replace( '/\s+/u', ' ', $text ) );
+	$out  = '';
+	$from = 0;
+	preg_match_all( '/[.!?]["\'”’)]*\s+(?=[A-Z0-9"“])/u', $text, $m, PREG_OFFSET_CAPTURE );
+	$ends = array_map( fn( $x ) => $x[1] + strlen( rtrim( $x[0] ) ), $m[0] );
+	$ends[] = strlen( $text );
+	foreach ( $ends as $end ) {
+		$sentence = trim( substr( $text, $from, $end - $from ) );
+		$word     = preg_match( '/(\S+)[.!?]["\'”’)]*$/u', $sentence, $w ) ? $w[1] : '';
+		if ( $end < strlen( $text ) && ( preg_match( '/^[A-Z]$/', $word ) || preg_match( '/^(St|Mt|Ft|Dr|Jr|Sr|Mr|Mrs|Ms|Ave|Rd|Blvd|Hwy|No|Co|Inc|Corp|U\.S|Pt|Lt|Gen|Rev|approx|e\.g|i\.e|vs|etc)$/i', $word ) ) ) {
+			continue;     // not a sentence end: keep $from where it is and read on
+		}
+		$from = $end;
+		if ( '' === $sentence || ! preg_match( '/[.!?]["\'”’)]*$/u', $sentence ) ) {
+			break;        // a fragment with no full stop (text cut off mid-sentence): stop before it
+		}
+		$next = '' === $out ? $sentence : $out . ' ' . $sentence;
+		if ( mb_strlen( $next ) > $max ) {
+			break;
+		}
+		$out = $next;
+	}
+	return $out;
+}
+
+/**
+ * A park's meta description, at most 155 characters: the editor's own (rp_meta_description) when there is one,
+ * else whole sentences from the description, never the rules and ordinances many records carry ("Park Ordinances
+ * *The following are prohibited…") or phone-number lines, else a sentence made from the record.
+ */
+function rp_park_meta_description( int $id, int $max = 155 ): string {
+	$own = trim( (string) get_post_meta( $id, 'rp_meta_description', true ) );
+	if ( '' !== $own ) {
+		return $own;
+	}
+	$text = html_entity_decode( wp_strip_all_tags( strip_shortcodes( (string) get_post_field( 'post_content', $id ) ) ), ENT_QUOTES, 'UTF-8' );
+	$text = trim( preg_replace( '/\s+/u', ' ', $text ) );
+	// Everything from the rules block on goes: "Jackson Mississippi Park Ordinances *The following are prohibited…".
+	$text = preg_split( '/\*|\b(?:Park )?(?:Ordinances|Rules and Regulations|Rules & Regulations)\b|\bPark Rules\b|\bThe following (?:are|is) prohibited/u', $text )[0];
+	$keep = [];
+	foreach ( preg_split( '/(?<=[.!?])\s+(?=[A-Z])/u', $text ) as $s ) {
+		if ( preg_match( '/prohibit|ordinance|please call|to contact|\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}|e-?mail|https?:|www\./i', $s ) ) {
+			continue;
+		}
+		$keep[] = $s;
+	}
+	$desc  = rp_sentences_within( implode( ' ', $keep ), $max );
+	$acts  = wp_get_object_terms( $id, 'rp_activity', [ 'fields' => 'names' ] );
+	$acts  = is_array( $acts ) ? array_values( array_filter( $acts, fn( $a ) => in_array( $a, RP\ACTIVITIES, true ) ) ) : [];
+	if ( '' === $desc ) {
+		// Nothing usable written: say what and where it is.
+		$acres = get_post_meta( $id, 'rp_acreage', true );
+		$place = rp_park_place_line( $id );
+		for ( $n = min( 4, count( $acts ) ); $n >= 0; $n-- ) {
+			$desc = get_the_title( $id ) . ( '' !== $acres && (float) $acres > 0 ? ' is a ' . RP\format_acres( (float) $acres, (float) $acres < 10 ? 2 : 0 ) . '-acre park' : ' is a park' ) . ( $place ? ' in ' . $place : '' ) . ( $n ? ' with ' . strtolower( implode( ', ', array_slice( $acts, 0, $n ) ) ) : '' ) . '.';
+			if ( mb_strlen( $desc ) <= $max ) {
+				return $desc;
+			}
+		}
+		return mb_strlen( $desc ) <= $max ? $desc : rtrim( mb_substr( $desc, 0, $max - 1 ), " ,;:" ) . '…';
+	}
+	// Room left over: name what you can do there.
+	for ( $n = min( 5, count( $acts ) ); $n > 0; $n-- ) {
+		$more = $desc . ' Activities: ' . implode( ', ', array_slice( $acts, 0, $n ) ) . '.';
+		if ( mb_strlen( $more ) <= $max ) {
+			return $more;
+		}
+	}
+	return $desc;
+}
+
+/**
+ * A park's page title, kept short enough for search results (about 65 characters with " – RecPlanet"):
+ * "Name, City, State: 18 acres", shortened step by step: state code, then no acres, then no city.
+ * Returns [ title, keep the site name ].
+ */
+function rp_park_seo_title( int $id, int $max = 65 ): array {
+	$name    = get_the_title( $id );
+	$city    = (string) get_post_meta( $id, 'rp_city', true );
+	$state   = (string) get_post_meta( $id, 'rp_state', true );
+	$country = get_post_meta( $id, 'rp_country', true ) ?: 'us';
+	$full    = rp_park_place_line( $id );
+	$short   = implode( ', ', array_filter( [ $city, 'us' === $country ? $state : RP\region_name( $country, $state ) ] ) );
+	$acres   = get_post_meta( $id, 'rp_acreage', true );
+	$ac      = '' !== $acres ? ': ' . RP\format_acres( (float) $acres, 0 ) . ' acres' : '';
+	$site    = ' – RecPlanet';
+	$tries   = array_unique( array_filter( [
+		$name . ( $full ? ', ' . $full : '' ) . $ac,
+		$name . ( $short ? ', ' . $short : '' ) . $ac,
+		$name . ( $short ? ', ' . $short : '' ),
+		$name . ( 'us' === $country && $state ? ', ' . $state : '' ),
+		$name,
+	] ) );
+	foreach ( $tries as $t ) {
+		if ( mb_strlen( $t . $site ) <= $max ) {
+			return [ $t, true ];
+		}
+	}
+	return [ end( $tries ), false ];     // a very long name: drop the site name rather than the park's own words
+}
+
+/**
+ * What people search for, per activity, for titles and headings of place and activity pages: "Public hunting land
+ * in Alabama", "Dog parks near you". Activities not listed use their own name.
+ */
+function rp_activity_noun( string $name ): string {
+	$map = [
+		'Hunting' => 'Public hunting land', 'Fishing' => 'Fishing spots', 'Camping' => 'Camping and campgrounds', 'Playground' => 'Playgrounds',
+		'Restrooms' => 'Parks with public restrooms', 'Hiking' => 'Hiking trails and parks', 'Dog-Park' => 'Dog parks', 'Swimming' => 'Swimming spots',
+		'Skate Park' => 'Skate parks', 'Disc-Golf' => 'Disc golf courses', 'Basketball' => 'Basketball courts', 'Tennis' => 'Tennis courts',
+		'Soccer' => 'Soccer fields', 'Baseball' => 'Baseball fields', 'Softball' => 'Softball fields', 'Picnicking' => 'Picnic areas',
+		'Volleyball' => 'Volleyball courts', 'Biking' => 'Biking trails and parks', 'Walking' => 'Walking trails and parks', 'Boating' => 'Boating and boat ramps',
+		'Kayaking' => 'Kayaking spots', 'Canoeing' => 'Canoeing spots', 'Sprayground' => 'Spraygrounds and splash pads', 'Golf' => 'Golf courses',
+		'Horse Back Riding' => 'Horseback riding trails', 'Archery Range' => 'Archery ranges', 'Cross-Country Skiing' => 'Cross-country skiing',
+	];
+	return $map[ $name ] ?? ucfirst( strtolower( $name ) );
+}
+
+/** The heading of a place page narrowed to an activity or facility: "Public hunting land", "Playgrounds". */
+function rp_filter_heading( WP_Term $f ): string {
+	return 'rp_activity' === $f->taxonomy ? rp_activity_noun( $f->name ) : rp_filter_label( $f );
+}
+
 /** What this page is about, in one line: used by the title, description and social tags. */
 function rp_seo_context(): array {
 	$c = [ 'title' => '', 'desc' => '', 'canonical' => '', 'image' => RP_THEME_URI . '/assets/img/og-default.png', 'noindex' => false ];
@@ -14,12 +143,10 @@ function rp_seo_context(): array {
 		$c['desc']      = 'Find parks, trails, playgrounds and public land near you. ' . number_format( $w['count'] ) . ' places across ' . RP\format_acres( $w['acres'], 0 ) . ' acres, every one checked by a person, with what you can do there.';
 		$c['canonical'] = home_url( '/' );
 	} elseif ( is_singular( 'rp_park' ) ) {
-		$id    = get_the_ID();
-		$acres = get_post_meta( $id, 'rp_acreage', true );
-		$place = rp_park_place_line( $id );
-		$acts  = wp_get_object_terms( $id, 'rp_activity', [ 'fields' => 'names' ] );
-		$c['title']     = get_the_title( $id ) . ( $place ? ', ' . $place : '' ) . ( '' !== $acres ? ': ' . RP\format_acres( (float) $acres, 0 ) . ' acres' : '' );
-		$c['desc']      = get_post_meta( $id, 'rp_meta_description', true ) ?: ( rp_park_lead( $id, 160 ) . ( $acts ? ' ' . implode( ', ', array_slice( $acts, 0, 5 ) ) . '.' : '' ) );
+		$id = get_the_ID();
+		[ $c['title'], $keep_site ] = rp_park_seo_title( $id );
+		$c['nosite']    = ! $keep_site;
+		$c['desc']      = rp_park_meta_description( $id );
 		$c['canonical'] = get_permalink( $id );
 		if ( has_post_thumbnail( $id ) ) {
 			$c['image'] = get_the_post_thumbnail_url( $id, 'large' );
@@ -32,9 +159,14 @@ function rp_seo_context(): array {
 		$level = get_term_meta( $t->term_id, 'rp_level', true );
 		$where = 'city' === $level || 'county' === $level ? $t->name . ', ' . ( $chain['terms']['state']->name ?? '' ) : $t->name;
 		if ( $f ) {
-			$c['title']     = rp_filter_label( $f ) . ' in ' . $where . ': ' . rp_count( $s['count'], 'place', 'places' );
+			$c['title']     = rp_filter_heading( $f ) . ' in ' . $where . ': ' . rp_count( $s['count'], 'place', 'places' );
 			$c['desc']      = number_format( $s['count'] ) . ' ' . rp_filter_phrase( $f, $s['count'] ) . ' in ' . $where . ' across ' . RP\format_acres( $s['acres'], 0 ) . ' acres, each one checked by a person.';
 			$c['canonical'] = rp_place_url( $t, $f );
+			// A hub with its own written introduction describes itself in its own words.
+			$intro = class_exists( 'RP\Hubs' ) ? RP\Hubs::intro( $c['canonical'] ) : '';
+			if ( '' !== $intro ) {
+				$c['desc'] = rp_sentences_within( html_entity_decode( wp_strip_all_tags( $intro ), ENT_QUOTES, 'UTF-8' ), 155 ) ?: $c['desc'];
+			}
 		} else {
 			$c['title']     = $where . ': ' . ( 1 === $s['count'] ? '1 park or public land' : number_format( $s['count'] ) . ' parks and public lands' );
 			$c['desc']      = number_format( $s['count'] ) . ' parks, trails and public places in ' . $where . ' across ' . RP\format_acres( $s['acres'], 0 ) . ' acres, with what you can do at each one. Checked by a person, not scraped.';
@@ -45,8 +177,8 @@ function rp_seo_context(): array {
 		$t = get_queried_object();
 		$n = number_format( $t->count );
 		if ( 'rp_activity' === $t->taxonomy ) {
-			$c['title'] = 'Where to ' . rp_activity_verb( $t->name ) . ': ' . rp_count( (int) $t->count, 'place', 'places' );
-			$c['desc']  = $n . ' parks and public lands where you can ' . rp_activity_verb( $t->name ) . ', by state and city, each one checked by a person.';
+			$c['title'] = rp_activity_noun( $t->name ) . ' near you: ' . rp_count( (int) $t->count, 'place', 'places' );
+			$c['desc']  = 'Find ' . strtolower( rp_activity_noun( $t->name ) ) . ' near you: ' . $n . ' parks and public lands where you can ' . rp_activity_verb( $t->name ) . ', by state and city, each one checked by a person.';
 		} elseif ( 'rp_facility' === $t->taxonomy ) {
 			$c['title'] = ucfirst( $t->name ) . ': ' . rp_count( (int) $t->count, 'place', 'places' );
 			$c['desc']  = $n . ' places with ' . $t->name . ', by state and city, each one checked by a person.';
@@ -99,7 +231,9 @@ function rp_seo_context(): array {
 		$c['noindex'] = true;
 	}
 	if ( $c['canonical'] ) {
-		$c['canonical'] = user_trailingslashit( $c['canonical'] );
+		// Singular pages keep their permalink exactly: park addresses have no trailing slash, and og:url must match
+		// the rel=canonical WordPress prints for them.
+		$c['canonical'] = is_singular() ? $c['canonical'] : user_trailingslashit( $c['canonical'] );
 		$paged = (int) get_query_var( 'paged' );
 		if ( $paged > 1 ) {
 			$c['canonical'] = trailingslashit( $c['canonical'] ) . 'page/' . $paged . '/';
@@ -113,6 +247,9 @@ add_filter( 'document_title_parts', function ( array $parts ) {
 	if ( $c['title'] ) {
 		$parts['title'] = $c['title'];
 		unset( $parts['tagline'] );
+		if ( ! empty( $c['nosite'] ) ) {
+			unset( $parts['site'] );
+		}
 	}
 	return $parts;
 }, 20 );

@@ -17,7 +17,7 @@ $facs = get_terms( [ 'taxonomy' => 'rp_facility', 'hide_empty' => true, 'orderby
   </div>
   <div class="grid3" style="margin-bottom:40px">
     <?php foreach ( $acts as $a ) : ?>
-      <a class="box" href="<?php echo esc_url( get_term_link( $a ) ); ?>"><b><?php echo esc_html( $a->name ); ?></b><span><?php echo esc_html( number_format( $a->count ) ); ?> places</span></a>
+      <a class="box" href="<?php echo esc_url( get_term_link( $a ) ); ?>"><b><?php echo rp_activity_icon( $a->name, 40 ) . esc_html( $a->name ); ?></b><span><?php echo esc_html( number_format( $a->count ) ); ?> places</span></a>
     <?php endforeach; ?>
   </div>
   <?php if ( $facs ) : ?>

@@ -13,7 +13,7 @@ $q = new WP_Query( [ 'post_type' => 'rp_photo', 'posts_per_page' => 40, 'paged' 
 $n = (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->postmeta} pm JOIN {$GLOBALS['wpdb']->posts} p ON p.ID=pm.post_id WHERE pm.meta_key='rp_contest_id' AND pm.meta_value=%d AND p.post_status='publish'", $id ) );
 $votes = (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( "SELECT COALESCE(SUM(CAST(v.meta_value AS UNSIGNED)),0) FROM {$GLOBALS['wpdb']->postmeta} pm JOIN {$GLOBALS['wpdb']->postmeta} v ON v.post_id=pm.post_id AND v.meta_key='rp_votes' WHERE pm.meta_key='rp_contest_id' AND pm.meta_value=%d", $id ) );
 ?>
-<?php echo rp_crumbs( [ [ 'Contest', home_url( '/contest' ) ], [ get_the_title(), get_permalink() ] ], number_format( $n ) . ' entries · ' . number_format( $votes ) . ' ratings' ); ?>
+<?php echo rp_crumbs( [ [ 'Contest', home_url( '/contest/' ) ], [ get_the_title(), get_permalink() ] ], number_format( $n ) . ' entries · ' . number_format( $votes ) . ' ratings' ); ?>
 <div class="wrap" style="padding-block:34px">
   <div class="phead">
     <div>
