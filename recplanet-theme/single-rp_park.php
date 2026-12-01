@@ -17,6 +17,8 @@ $acts    = wp_get_object_terms( $id, 'rp_activity', [ 'fields' => 'names' ] );
 $stew    = wp_get_object_terms( $id, 'rp_steward' );
 $stew_name = ''; $stew_level = ''; $stew_link = '';
 foreach ( $stew as $t ) { if ( $t->parent || ( ! $stew_name && ! isset( RP\STEWARD_LEVELS[ $t->slug ] ) ) ) { $stew_name = $t->name; $stew_link = get_term_link( $t ); $stew_level = $t->parent ? get_term( $t->parent )->name : ''; } }
+// Every steward a park has (a state and a land trust can share one), not only the one the index files it under.
+$stew_all = array_values( array_filter( $stew, fn( $t ) => $t->parent || ! isset( RP\STEWARD_LEVELS[ $t->slug ] ) ) );
 $place   = rp_park_place_term( $id );
 $crumbs  = $place ? rp_place_crumbs( $place ) : [ [ 'World', home_url( '/' ) ] ];
 $crumbs[] = [ get_the_title(), get_permalink() ];
@@ -51,7 +53,7 @@ $city_term  = $place && 'city' === get_term_meta( $place->term_id, 'rp_level', t
     </div>
     <div class="facts">
       <div><span class="k">Acreage</span><span class="v num"><?php echo null === $acres_f ? '<span class="ph">not recorded</span>' : esc_html( RP\format_acres( $acres_f ) ); ?></span></div>
-      <div><span class="k">Managed by</span><span class="v"><?php echo $stew_name ? '<a href="' . esc_url( $stew_link ) . '">' . esc_html( $stew_name ) . '</a>' : '<span class="ph">not recorded</span>'; ?></span></div>
+      <div><span class="k">Managed by</span><span class="v"><?php echo $stew_all ? implode( ', ', array_map( fn( $t ) => '<a href="' . esc_url( get_term_link( $t ) ) . '">' . esc_html( $t->name ) . '</a>', $stew_all ) ) : '<span class="ph">not recorded</span>'; ?></span></div>
       <div class="wide"><span class="k">Address</span><span class="v"><?php echo esc_html( trim( implode( ', ', array_filter( [ $street, $city, trim( $state . ' ' . $postal ) ] ) ) ) ?: '—' ); ?></span></div>
       <div><span class="k">Coordinates</span><span class="v mono"><?php echo $lat ? esc_html( sprintf( '%.6f, %.6f', $lat, $lng ) ) : '<span class="ph">none</span>'; ?></span></div>
       <div><span class="k">Website</span><span class="v"><?php echo $web ? '<a href="' . esc_url( $web ) . '" rel="nofollow noopener" target="_blank">' . esc_html( wp_parse_url( $web, PHP_URL_HOST ) ?: $web ) . '</a>' : '<span class="ph">none on file</span>'; ?></span></div>

@@ -11,8 +11,10 @@ if ( 'rp_activity' === $tax ) {
 	$args  = [ 1 << max( 0, (int) $i ) ];
 	$title = 'Where to ' . rp_activity_verb( $t->name );
 } elseif ( 'rp_steward' === $tax ) {
-	$where = 'steward_term = %d';
-	$args  = [ $t->term_id ];
+	// Every park this steward is assigned to, also where it shares the park with another (the index files each park
+	// under one steward only).
+	$where = "post_id IN (SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id = %d)";
+	$args  = [ (int) $t->term_taxonomy_id ];
 	if ( ! $t->parent && isset( RP\STEWARD_LEVELS[ $t->slug ] ) ) {
 		$where = 'steward_level = %s';
 		$args  = [ $t->slug ];

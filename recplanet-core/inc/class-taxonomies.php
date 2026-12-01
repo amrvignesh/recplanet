@@ -15,6 +15,74 @@ class Taxonomies {
 		add_action( 'init', [ __CLASS__, 'register' ] );
 		add_action( 'init', [ __CLASS__, 'seed_activities' ], 20 );
 		add_action( 'saved_' . TAX_STEWARD, [ __CLASS__, 'steward_saved' ], 10, 3 );
+		// A place made anywhere (the Places screen, the REST API, an import) gets the level, code and URL segment the
+		// site needs: without them its page counts nothing, its link falls back to ?rp_place= and its pretty URL 404s.
+		add_action( 'saved_' . TAX_PLACE, fn( $term_id ) => self::ensure_place_meta( (int) $term_id ) );
+		add_action( 'set_object_terms', function ( $object_id, $terms, $tt_ids, $taxonomy ) {
+			if ( TAX_PLACE === $taxonomy ) {
+				foreach ( (array) $tt_ids as $tt ) {
+					$term = get_term_by( 'term_taxonomy_id', (int) $tt, TAX_PLACE );
+					for ( $t = $term; $t instanceof \WP_Term; $t = $t->parent ? get_term( $t->parent, TAX_PLACE ) : null ) {
+						self::ensure_place_meta( $t->term_id );     // the term and every place above it
+					}
+				}
+			}
+		}, 10, 4 );
+	}
+
+	/**
+	 * Fill in a place term's rp_level, rp_code and rp_slug when they are missing, from where it sits:
+	 * no parent = country; under a country = state; under a state = county ("… County", "… Parish", "… Borough") or
+	 * city; under a county = city. rp_code is the state or country code, or the name for counties and cities;
+	 * rp_slug is the URL segment (the code for countries and states, the name's slug otherwise). The term's own
+	 * slug may carry a suffix WordPress needed (rushville-ny); the URL segment never does. Returns true when it
+	 * changed anything; parents are filled first, so call it top down or let set_object_terms walk the chain.
+	 */
+	public static function ensure_place_meta( int $term_id ): bool {
+		$t = get_term( $term_id, TAX_PLACE );
+		if ( ! $t instanceof \WP_Term ) {
+			return false;
+		}
+		$level = (string) get_term_meta( $term_id, 'rp_level', true );
+		$code  = (string) get_term_meta( $term_id, 'rp_code', true );
+		$slug  = (string) get_term_meta( $term_id, 'rp_slug', true );
+		if ( '' !== $level && '' !== $code && '' !== $slug ) {
+			return false;
+		}
+		$parent = $t->parent ? get_term( $t->parent, TAX_PLACE ) : null;
+		if ( '' === $level ) {
+			if ( $parent instanceof \WP_Term && '' === (string) get_term_meta( $parent->term_id, 'rp_level', true ) ) {
+				self::ensure_place_meta( $parent->term_id );
+			}
+			$pl = $parent instanceof \WP_Term ? (string) get_term_meta( $parent->term_id, 'rp_level', true ) : '';
+			if ( ! $parent ) {
+				$level = 'country';
+			} elseif ( 'country' === $pl ) {
+				$level = 'state';
+			} elseif ( 'state' === $pl ) {
+				$level = preg_match( '/\b(County|Parish|Borough|Census Area|Municipality)$/i', trim( $t->name ) ) ? 'county' : 'city';
+			} elseif ( 'county' === $pl ) {
+				$level = 'city';
+			} else {
+				return false;     // a place under a city, or under a place we cannot place: leave it for an editor
+			}
+			update_term_meta( $term_id, 'rp_level', $level );
+		}
+		if ( '' === $code ) {
+			if ( 'state' === $level ) {
+				$us   = array_search( $t->name, us_states(), true );
+				$code = false !== $us ? $us : strtoupper( preg_replace( '/[^a-z0-9]/i', '', $t->slug ) );
+			} elseif ( 'country' === $level ) {
+				$code = strtolower( preg_replace( '/[^a-z0-9]/i', '', $t->slug ) );
+			} else {
+				$code = $t->name;
+			}
+			update_term_meta( $term_id, 'rp_code', $code );
+		}
+		if ( '' === $slug ) {
+			update_term_meta( $term_id, 'rp_slug', in_array( $level, [ 'country', 'state' ], true ) ? strtolower( $code ) : legacy_slug( $t->name ) );
+		}
+		return true;
 	}
 
 	public static function register(): void {
@@ -115,8 +183,11 @@ class Taxonomies {
 		$term = get_terms( [ 'taxonomy' => TAX_PLACE, 'name' => $name, 'parent' => $parent, 'hide_empty' => false, 'number' => 1 ] );
 		if ( $term && ! is_wp_error( $term ) ) {
 			$id = $term[0]->term_id;
-			if ( '' === (string) get_term_meta( $id, 'rp_slug', true ) ) {
-				update_term_meta( $id, 'rp_slug', $slug );
+			// A place someone made by hand lacks what the site needs: give it this call's level, code and segment.
+			foreach ( [ 'rp_level' => $level, 'rp_code' => $code, 'rp_slug' => $slug ] as $k => $v ) {
+				if ( '' === (string) get_term_meta( $id, $k, true ) ) {
+					update_term_meta( $id, $k, $v );
+				}
 			}
 			return $id;
 		}

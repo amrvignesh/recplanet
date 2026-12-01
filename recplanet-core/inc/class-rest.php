@@ -84,7 +84,10 @@ class Rest {
 				$a    = array_merge( $a, $levels );
 			}
 			if ( $terms ) {
-				$or[] = 'steward_term IN (' . implode( ',', array_fill( 0, count( $terms ), '%d' ) ) . ')';
+				// Any assigned steward counts, not only the one the index files the park under.
+				$db   = $GLOBALS['wpdb'];
+				$in   = implode( ',', array_fill( 0, count( $terms ), '%d' ) );
+				$or[] = "post_id IN (SELECT tr.object_id FROM {$db->term_relationships} tr JOIN {$db->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.taxonomy = '" . TAX_STEWARD . "' AND tt.term_id IN ($in))";
 				$a    = array_merge( $a, $terms );
 			}
 			if ( $or ) {

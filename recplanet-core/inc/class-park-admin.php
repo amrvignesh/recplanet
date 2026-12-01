@@ -234,12 +234,15 @@ JS;
 	 * places each manages, and a name that is not on file can be added under the level its wording implies.
 	 */
 	public static function steward_box( \WP_Post $post ): void {
-		$cur = null;
-		foreach ( wp_get_object_terms( $post->ID, TAX_STEWARD ) as $t ) {
+		$cur  = null;
+		$mine = wp_get_object_terms( $post->ID, TAX_STEWARD );
+		foreach ( $mine as $t ) {
 			if ( ! $cur || $t->parent ) {
 				$cur = $t;
 			}
 		}
+		// Parks can have more than one steward (a state and a land trust): the picker holds one, the rest are kept below.
+		$others = array_values( array_filter( $mine, fn( $t ) => $t->parent && ( ! $cur || $t->term_id !== $cur->term_id ) ) );
 		$levels = [];
 		foreach ( get_terms( [ 'taxonomy' => TAX_STEWARD, 'parent' => 0, 'hide_empty' => false ] ) as $t ) {
 			$levels[ $t->term_id ] = $t->slug;
@@ -264,6 +267,13 @@ JS;
 		}
 		echo '</select></p>';
 		echo '<p class="description">The city, county, state agency, federal agency or other body that runs the park. ' . esc_html( number_format( $total ) ) . ' are on file; type part of a name to find one, or add a name that is not there yet.</p>';
+		echo '<input type="hidden" name="rp_steward_multi" value="1">';
+		echo '<p style="margin:12px 0 4px"><strong>Also managed by</strong></p>';
+		foreach ( $others as $o ) {
+			echo '<label style="display:block;margin:2px 0"><input type="checkbox" name="rp_steward_keep[]" value="' . (int) $o->term_id . '" checked> ' . esc_html( $o->name ) . '</label>';
+		}
+		echo '<input type="text" name="rp_steward_also" class="widefat" placeholder="Another steward&rsquo;s exact name (optional)" autocomplete="off">';
+		echo '<p class="description">Untick to remove one. A name typed here is matched to a steward on file, or added under the level its name suggests.</p>';
 		echo '</div>';
 		echo '<script>var RP_STW_CFG=' . wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS ) . ';' . "\n" . <<<'JS'
 (function(){
@@ -504,8 +514,31 @@ JS
 				$level = sanitize_key( $_POST['rp_steward_level'] ?? '' );
 				$sid   = Taxonomies::steward_term( array_key_exists( $level, STEWARD_LEVELS ) ? $level : Taxonomies::classify_ownership( $new )[0], $new );
 			}
-			$st = $sid ? get_term( $sid, TAX_STEWARD ) : null;
-			wp_set_object_terms( $post_id, $st instanceof \WP_Term && $st->parent ? [ (int) $st->term_id ] : [], TAX_STEWARD );
+			$st  = $sid ? get_term( $sid, TAX_STEWARD ) : null;
+			$ids = $st instanceof \WP_Term && $st->parent ? [ (int) $st->term_id ] : [];
+			if ( ! empty( $_POST['rp_steward_multi'] ) ) {
+				// The other stewards the park keeps, and one more by name.
+				foreach ( array_map( 'intval', (array) ( $_POST['rp_steward_keep'] ?? [] ) ) as $k ) {
+					$kt = get_term( $k, TAX_STEWARD );
+					if ( $kt instanceof \WP_Term && $kt->parent ) {
+						$ids[] = $k;
+					}
+				}
+				$also = trim( sanitize_text_field( wp_unslash( $_POST['rp_steward_also'] ?? '' ) ) );
+				if ( '' !== $also ) {
+					global $wpdb;
+					$found = (int) $wpdb->get_var( $wpdb->prepare( "SELECT t.term_id FROM {$wpdb->terms} t JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id WHERE tt.taxonomy = %s AND tt.parent <> 0 AND LOWER(t.name) = LOWER(%s) ORDER BY tt.count DESC LIMIT 1", TAX_STEWARD, $also ) );
+					$ids[] = $found ?: Taxonomies::steward_term( Taxonomies::classify_ownership( $also )[0], $also );
+				}
+			} else {
+				// A save from a screen without the box (Quick Edit): keep the stewards the park already has.
+				foreach ( wp_get_object_terms( $post_id, TAX_STEWARD ) as $kt ) {
+					if ( $kt->parent && ( ! $st || $kt->term_id !== $st->term_id ) ) {
+						$ids[] = (int) $kt->term_id;
+					}
+				}
+			}
+			wp_set_object_terms( $post_id, array_values( array_unique( array_filter( $ids ) ) ), TAX_STEWARD );
 		}
 		// The address follows the name and the place: a published park that was renamed, moved to another state or
 		// city, or whose editor ticked "Move it", gets the address its name and place give, and the old one redirects.
