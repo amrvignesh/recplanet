@@ -45,8 +45,9 @@ class Index {
 	/** Build the index row from the post and its meta/terms. Returns the previous acreage (or null). */
 	public static function upsert( int $post_id ): ?float {
 		global $wpdb;
-		$prev = $wpdb->get_var( $wpdb->prepare( "SELECT acres FROM " . table( 'park_index' ) . " WHERE post_id = %d", $post_id ) );
-		$prev = null === $prev ? null : (float) $prev;
+		// The row as it was: a park that moved city, county, state or steward leaves the old place's sums to redo.
+		$old  = $wpdb->get_row( $wpdb->prepare( "SELECT country, state, county, city, steward_term, acres FROM " . table( 'park_index' ) . " WHERE post_id = %d", $post_id ), ARRAY_A );
+		$prev = null === $old || null === $old['acres'] ? null : (float) $old['acres'];
 
 		$lat = get_post_meta( $post_id, 'rp_lat', true );
 		$lng = get_post_meta( $post_id, 'rp_lng', true );
@@ -59,17 +60,14 @@ class Index {
 				$bits |= ( 1 << $i );
 			}
 		}
+		// The park's main steward: the first one listed (Taxonomies::park_stewards() decides the order).
 		$steward_term  = 0;
 		$steward_level = 'other';
-		foreach ( wp_get_object_terms( $post_id, TAX_STEWARD ) as $t ) {
-			if ( $t->parent ) {
-				$steward_term  = $t->term_id;
-				$steward_level = get_term( $t->parent )->slug;
-			} elseif ( ! $steward_term && ! array_key_exists( $t->slug, STEWARD_LEVELS ) ) {
-				// a steward saved without its level (Taxonomies::adopt_steward puts it right): count it under the level its name implies
-				$steward_term  = $t->term_id;
-				$steward_level = Taxonomies::classify_ownership( $t->name )[0];
-			}
+		$main          = Taxonomies::park_stewards( $post_id )[0] ?? null;
+		if ( $main ) {
+			$steward_term  = $main->term_id;
+			// a steward saved without its level (Taxonomies::adopt_steward puts it right): count it under the level its name implies
+			$steward_level = $main->parent ? get_term( $main->parent )->slug : Taxonomies::classify_ownership( $main->name )[0];
 		}
 
 		$row = [
@@ -93,6 +91,9 @@ class Index {
 			$wpdb->query( $wpdb->prepare( "UPDATE " . table( 'park_index' ) . " SET pt = ST_GeomFromText(%s) WHERE post_id = %d", sprintf( 'POINT(%F %F)', $row['lng'], $row['lat'] ), $post_id ) );
 		}
 		Counter::park_changed( $post_id, $prev, $row['acres'], $row );
+		if ( $old && ( $old['country'] !== $row['country'] || $old['state'] !== $row['state'] || $old['county'] !== $row['county'] || $old['city'] !== $row['city'] || (int) $old['steward_term'] !== (int) $row['steward_term'] ) ) {
+			Counter::park_left( $old );     // the place (or steward) it left
+		}
 		return $prev;
 	}
 

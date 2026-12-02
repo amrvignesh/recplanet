@@ -234,15 +234,11 @@ JS;
 	 * places each manages, and a name that is not on file can be added under the level its wording implies.
 	 */
 	public static function steward_box( \WP_Post $post ): void {
-		$cur  = null;
-		$mine = wp_get_object_terms( $post->ID, TAX_STEWARD );
-		foreach ( $mine as $t ) {
-			if ( ! $cur || $t->parent ) {
-				$cur = $t;
-			}
-		}
-		// Parks can have more than one steward (a state and a land trust): the picker holds one, the rest are kept below.
-		$others = array_values( array_filter( $mine, fn( $t ) => $t->parent && ( ! $cur || $t->term_id !== $cur->term_id ) ) );
+		// Parks can have more than one steward (a state and a land trust): the picker holds the main one (the first
+		// listed, as the index and the park page see it), the rest are kept below under "Also managed by".
+		$mine   = Taxonomies::park_stewards( $post->ID );
+		$cur    = $mine[0] ?? null;
+		$others = array_values( array_filter( array_slice( $mine, 1 ), fn( $t ) => $t->parent ) );
 		$levels = [];
 		foreach ( get_terms( [ 'taxonomy' => TAX_STEWARD, 'parent' => 0, 'hide_empty' => false ] ) as $t ) {
 			$levels[ $t->term_id ] = $t->slug;

@@ -82,10 +82,16 @@ function rp_park_meta_description( int $id, int $max = 155 ): string {
 	return $desc;
 }
 
+/** Acres as saved, without padding: 0.44, 29.26, 10, 403,819. */
+function rp_acres_as_saved( float $acres ): string {
+	$s = number_format( $acres, 2, '.', ',' );
+	return str_contains( $s, '.' ) ? rtrim( rtrim( $s, '0' ), '.' ) : $s;
+}
+
 /**
- * A park's page title, kept short enough for search results (about 65 characters with " – RecPlanet"):
- * "Name, City, State: 18 acres", shortened step by step: state code, then no acres, then no city.
- * Returns [ title, keep the site name ].
+ * A park's page title: "Name, City, State: 29.26 acres", the acreage exactly as saved and always kept when there is
+ * one. Shortened for search results (about 65 characters with " – RecPlanet") by giving up place words first: the
+ * state as a code, then the city, then the state. Returns [ title, keep the site name ].
  */
 function rp_park_seo_title( int $id, int $max = 65 ): array {
 	$name    = get_the_title( $id );
@@ -93,23 +99,23 @@ function rp_park_seo_title( int $id, int $max = 65 ): array {
 	$state   = (string) get_post_meta( $id, 'rp_state', true );
 	$country = get_post_meta( $id, 'rp_country', true ) ?: 'us';
 	$full    = rp_park_place_line( $id );
-	$short   = implode( ', ', array_filter( [ $city, 'us' === $country ? $state : RP\region_name( $country, $state ) ] ) );
+	$code    = 'us' === $country ? $state : RP\region_name( $country, $state );
+	$short   = implode( ', ', array_filter( [ $city, $code ] ) );
 	$acres   = get_post_meta( $id, 'rp_acreage', true );
-	$ac      = '' !== $acres ? ': ' . RP\format_acres( (float) $acres, 0 ) . ' acres' : '';
+	$ac      = '' !== $acres && (float) $acres > 0 ? ': ' . rp_acres_as_saved( (float) $acres ) . ' ' . ( 1.0 === (float) $acres ? 'acre' : 'acres' ) : '';
 	$site    = ' – RecPlanet';
 	$tries   = array_unique( array_filter( [
 		$name . ( $full ? ', ' . $full : '' ) . $ac,
 		$name . ( $short ? ', ' . $short : '' ) . $ac,
-		$name . ( $short ? ', ' . $short : '' ),
-		$name . ( 'us' === $country && $state ? ', ' . $state : '' ),
-		$name,
+		$name . ( $code ? ', ' . $code : '' ) . $ac,
+		$name . $ac,
 	] ) );
 	foreach ( $tries as $t ) {
 		if ( mb_strlen( $t . $site ) <= $max ) {
 			return [ $t, true ];
 		}
 	}
-	return [ end( $tries ), false ];     // a very long name: drop the site name rather than the park's own words
+	return [ end( $tries ), false ];     // a long name: drop the site name rather than the acreage or the park's own words
 }
 
 /**

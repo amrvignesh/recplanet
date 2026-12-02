@@ -14,11 +14,12 @@ $street  = get_post_meta( $id, 'rp_street', true );
 $postal  = get_post_meta( $id, 'rp_postal', true );
 $web     = get_post_meta( $id, 'rp_website', true );
 $acts    = wp_get_object_terms( $id, 'rp_activity', [ 'fields' => 'names' ] );
-$stew    = wp_get_object_terms( $id, 'rp_steward' );
-$stew_name = ''; $stew_level = ''; $stew_link = '';
-foreach ( $stew as $t ) { if ( $t->parent || ( ! $stew_name && ! isset( RP\STEWARD_LEVELS[ $t->slug ] ) ) ) { $stew_name = $t->name; $stew_link = get_term_link( $t ); $stew_level = $t->parent ? get_term( $t->parent )->name : ''; } }
-// Every steward a park has (a state and a land trust can share one), not only the one the index files it under.
-$stew_all = array_values( array_filter( $stew, fn( $t ) => $t->parent || ! isset( RP\STEWARD_LEVELS[ $t->slug ] ) ) );
+// Every steward the park has, main one first (the first listed), as the index and the editor see them.
+$stew_all   = RP\Taxonomies::park_stewards( $id );
+$stew_main  = $stew_all[0] ?? null;
+$stew_name  = $stew_main ? $stew_main->name : '';
+$stew_link  = $stew_main ? get_term_link( $stew_main ) : '';
+$stew_level = $stew_main && $stew_main->parent ? get_term( $stew_main->parent )->name : '';
 $place   = rp_park_place_term( $id );
 $crumbs  = $place ? rp_place_crumbs( $place ) : [ [ 'World', home_url( '/' ) ] ];
 $crumbs[] = [ get_the_title(), get_permalink() ];

@@ -31,6 +31,35 @@ class Taxonomies {
 	}
 
 	/**
+	 * A park's stewards, main one first: in the order they were given (recorded since 2026-12-01; the editor's
+	 * picker first, then "Also managed by", or the order of a REST/API list), and where no order was recorded, the
+	 * one the park's description names first, then by name. Level terms (City or town, County …) are left out unless
+	 * the park has nothing else. Used by the index, the park page and the editor, so all three agree.
+	 */
+	public static function park_stewards( int $post_id ): array {
+		global $wpdb;
+		$terms = wp_get_object_terms( $post_id, TAX_STEWARD );
+		if ( ! is_array( $terms ) || ! $terms ) {
+			return [];
+		}
+		$named = array_values( array_filter( $terms, fn( $t ) => $t->parent || ! array_key_exists( $t->slug, STEWARD_LEVELS ) ) );
+		if ( ! $named ) {
+			return [];
+		}
+		$order = [];
+		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT tt.term_id, tr.term_order FROM {$wpdb->term_relationships} tr JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tr.object_id = %d AND tt.taxonomy = %s", $post_id, TAX_STEWARD ) ) as $r ) {
+			$order[ (int) $r->term_id ] = (int) $r->term_order;
+		}
+		$text = wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) );
+		$pos  = function ( \WP_Term $t ) use ( $text ): int {
+			$p = '' === $text ? false : stripos( $text, $t->name );
+			return false === $p ? PHP_INT_MAX : $p;
+		};
+		usort( $named, fn( $a, $b ) => [ $order[ $a->term_id ] ?? 0, $pos( $a ), strtolower( $a->name ) ] <=> [ $order[ $b->term_id ] ?? 0, $pos( $b ), strtolower( $b->name ) ] );
+		return $named;
+	}
+
+	/**
 	 * Fill in a place term's rp_level, rp_code and rp_slug when they are missing, from where it sits:
 	 * no parent = country; under a country = state; under a state = county ("… County", "… Parish", "… Borough") or
 	 * city; under a county = city. rp_code is the state or country code, or the name for counties and cities;
@@ -100,6 +129,7 @@ class Taxonomies {
 			'labels' => self::labels( 'Steward', 'Stewards' ), 'hierarchical' => true, 'public' => true,
 			'rewrite' => [ 'slug' => 'managed-by', 'with_front' => false, 'hierarchical' => false ], 'show_in_rest' => true, 'show_admin_column' => true,
 			'meta_box_cb' => false, 'show_in_quick_edit' => false,   // thousands of names: Park_Admin's Managed by box finds one by typing
+			'sort' => true,     // keep the order stewards are given in: the first is the park's main steward
 		] );
 		register_taxonomy( TAX_PLACE, POST_PARK, [
 			'labels' => self::labels( 'Place', 'Places' ), 'hierarchical' => true, 'public' => true,

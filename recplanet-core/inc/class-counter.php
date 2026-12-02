@@ -23,6 +23,13 @@ class Counter {
 	}
 
 	/** Called by Index after a row is written or removed. $row is the index row (new, or old when removing). */
+	/** A park left a place (or a steward): redo that place's sums, unless a bulk rebuild is running. */
+	public static function park_left( array $old ): void {
+		if ( ! self::$suspended ) {
+			self::recompute_scopes( $old );
+		}
+	}
+
 	public static function park_changed( int $post_id, ?float $old_acres, ?float $new_acres, array $row ): void {
 		if ( self::$suspended ) {
 			return;
